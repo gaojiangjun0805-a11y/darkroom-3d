@@ -103,13 +103,16 @@ function elbow(j,index){
  }
  return out
 }
+// Only the exposed part of each tube emits. Socket bodies and collars are passive.
+let emitters
 function buildAssembly(){
- const tubes=R.flatMap((r,i)=>{
+ emitters=R.map((r,i)=>{
   const v=unit(sub(r.b,r.a))
-  const a=i?add(r.a,mul(v,reach(J[i-1])-.002)):r.a
-  const b=i<J.length?sub(r.b,mul(v,reach(J[i])-.002)):r.b
-  return mesh(a,b,D.width/2,i)
+  const a=i?add(r.a,mul(v,reach(J[i-1]))):r.a
+  const b=i<J.length?sub(r.b,mul(v,reach(J[i]))):r.b
+  return {a,b,c:r.c}
  })
+ const tubes=emitters.flatMap(({a,b},i)=>mesh(a,b,D.width/2,i))
  return tubes.concat(J.flatMap(elbow))
 }
 
@@ -164,7 +167,7 @@ function whiteDeck(ctx,project,path,S,eye,levels=null){
   const [x,y]=project([r.a[0],deckHeight,r.a[2]])
   softSpot(ctx,x,y,S*.19,S*(.03+.16*flat),'#32425955')
  }
- if(levels)R.forEach((r,i)=>{
+ if(levels)emitters.forEach((r,i)=>{
   const y=(r.a[1]+r.b[1])/2
   if(y>1.9||!levels[i])return
   const [u,v]=project([(r.a[0]+r.b[0])/2,deckHeight,(r.a[2]+r.b[2])/2])
@@ -195,9 +198,9 @@ function prepare(f){
  const shade=.55+.44*Math.min(1,vis/12)+.15*f.n[1]
  const ambient=135+clip(.52*vis/12+.31*f.n[1]+.12*f.n[0]+.12,0,1)*69+depth*8
  const sleeve=f.join!==undefined
- const off=[ambient-3,ambient,ambient+6].map(v=>v*(f.metal?.55:sleeve?1.09:1))
- const on=cols[R[i].c].map(v=>sleeve?(f.metal?.73*v+24:.88*v+34):Math.min(255,v*shade+Math.max(0,shade-.82)*260))
- return {q,depth,off,on,i}
+ const off=[ambient-3,ambient,ambient+6].map(v=>v*(f.metal?.55:sleeve?.9:1))
+ const on=sleeve?off:cols[R[i].c].map(v=>Math.min(255,v*shade+Math.max(0,shade-.82)*260))
+ return {q,depth,off,on,i,sleeve}
 }
 function updateProjection(){
  W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight)
@@ -214,7 +217,7 @@ function updateProjection(){
  center=.5-(.78*s0*(1-blend)+.18*s1*blend)/H
  const order=(a,b)=>a.depth-b.depth
  projected=faces.map(prepare).filter(Boolean).sort(order)
- lines=R.map(r=>[project(r.a),project(r.b)])
+ lines=emitters.map(r=>[project(r.a),project(r.b)])
 }
 function background(){
  ctx.clearRect(0,0,W,H)
@@ -230,7 +233,7 @@ function background(){
 }
 function overview(){
  const levels=R.map((_,i)=>power(i))
- ctx.lineCap='round';ctx.globalCompositeOperation='lighter'
+ ctx.lineCap='butt';ctx.globalCompositeOperation='lighter'
  for(let i=0;i<R.length;i++){
   if(!levels[i])continue
   ctx.globalAlpha=levels[i]
@@ -239,7 +242,7 @@ function overview(){
  }
  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
  for(const f of projected){
-  const v=levels[f.i],off=f.off,on=f.on
+  const v=f.sleeve?0:levels[f.i],off=f.off,on=f.on
   const r=Math.round(off[0]+(on[0]-off[0])*v),g=Math.round(off[1]+(on[1]-off[1])*v),b=Math.round(off[2]+(on[2]-off[2])*v)
   path(f.q,'rgb('+r+','+g+','+b+')')
  }
