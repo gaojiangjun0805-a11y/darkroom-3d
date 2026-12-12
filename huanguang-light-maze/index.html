@@ -231,6 +231,40 @@ aside.editing>*:not(#settings){display:none!important}
  #fitting .row{gap:2px}#fitting small{display:none}#fitting svg{margin:4px 0 0}
  .view span{font-size:10px}
 }
+.orderSwitch,#liveBottom .orderSwitch{display:inline-flex;align-items:center;gap:7px;background:#111923ef;color:#e2ebf4;border:1px solid #48566a;font-size:13px;padding:8px 10px;white-space:nowrap;line-height:1.35}
+.orderSwitch span{border-radius:12px;background:#415064;color:white;padding:1px 6px;font-size:11px}
+.orderSwitch.raised,#liveBottom .orderSwitch.raised{color:#ffe2a7;background:#3d301d;border-color:#ffc96c}
+.orderSwitch.raised span{color:#342514;background:#ffda91}
+#modelOrder{position:absolute;right:110px;top:0}
+@media(max-width:1050px),(max-height:650px){
+ #liveBottom .orderSwitch{padding:6px 7px;gap:4px;font-size:12px}
+}
+@media(max-width:800px){
+ #modelOrder{right:78px;padding:6px;font-size:11px;gap:4px}
+ .orderSwitch span{padding:1px 4px;font-size:10px}
+}
+@media(max-width:500px){
+ #modelOrder{right:0;top:37px;padding:5px 7px}
+ #optics{max-width:calc(100vw - 124px);flex-wrap:wrap}
+ #optics button{padding-inline:4px}
+}
+@media(max-aspect-ratio:10/11){
+ #liveBottom .orderSwitch{padding:9px 4px;gap:3px;font-size:12px}
+ #liveBottom .orderSwitch span{padding-inline:4px}
+}
+@media(max-width:970px) and (min-aspect-ratio:10/11){
+ #liveBottom:has(#stageOrder:not([hidden])){left:47%;gap:5px}
+ #liveBottom:has(#stageOrder:not([hidden])) button{padding:6px;font-size:11px}
+ #liveBottom .orderSwitch{gap:3px}
+}
+@media(max-width:750px) and (min-aspect-ratio:10/11){
+ #liveBottom:has(#stageOrder:not([hidden])) button{padding:5px 3px;font-size:10px}
+ #liveBottom:has(#stageOrder:not([hidden])) .stageTray{gap:0}
+ #liveBottom:has(#stageOrder:not([hidden])) i{display:none}
+}
+@media(max-width:570px) and (min-aspect-ratio:10/11){
+ #liveBottom:has(#stageOrder:not([hidden])){flex-direction:column;gap:2px;bottom:3px;left:50%}
+}
 </style>
 <header><div class="row"><svg class="logo" viewBox="0 0 32 32" stroke-width="3.7" fill="none"><path d="M2 25V9L16 2" stroke="#ffd34b"/><path d="M16 30L30 23V7" stroke="#508dff"/><path d="M3 9L16 16L30 8 M16 16V30" stroke="#ff5364"/></svg><h1>幻光迷阵</h1><small> / &nbsp; 六色灯阵</small></div><div class="row"><button id="play">进入比赛模式</button><button onclick="audit.showModal()">接角清单 ↗</button></div></header>
 <nav id="puzzles" aria-label="选择题目"><div class="pair"><button id="q1">第一题<span> · 变长</span> 100</button><button class="show" aria-label="第一题舞台实景"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="M10 8v7l6-3.5Z" fill="currentColor" stroke="none"/></svg>舞台实景</button></div><div class="pair"><button id="q2">第二题<span> · 等长</span> 100</button><button class="show" aria-label="第二题舞台实景"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="M10 8v7l6-3.5Z" fill="currentColor" stroke="none"/></svg>舞台实景</button></div><div class="pair"><button id="q3">第三题<span> · 等长</span> 56</button><button class="show" aria-label="第三题舞台实景"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="M10 8v7l6-3.5Z" fill="currentColor" stroke="none"/></svg>舞台实景</button></div><div class="pair"><button id="q4">第四题<span> · 等长</span> 80</button><button class="show" aria-label="第四题舞台实景"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="M10 8v7l6-3.5Z" fill="currentColor" stroke="none"/></svg>舞台实景</button></div><span id="size"></span></nav>
@@ -246,7 +280,7 @@ aside.editing>*:not(#settings){display:none!important}
 </div>
 <div class="stageUI" id="liveLabel"></div>
 <div class="stageUI" id="liveBottom">
- <div class="stageTray" aria-label="舞台灯光"><button id="demoAll">六色常亮</button><button id="demoBlink">随机闪烁</button><button id="demoOff">全部熄灯</button></div>
+ <div class="stageTray" aria-label="舞台灯光"><button id="demoAll">六色常亮</button><button id="demoBlink">随机闪烁</button><button id="demoOff">全部熄灯</button><button hidden class="orderSwitch" id="stageOrder" aria-pressed="false" aria-label="答案置顶">答案置顶<span>关</span></button></div>
  <div class="stageTray" aria-label="舞台机位">
  <button class="demoView"><i style="--clr:#ffca2e"></i>视角 A</button>
  <button class="demoView"><i style="--clr:#4ba1ff"></i>视角 B</button>
@@ -255,7 +289,7 @@ aside.editing>*:not(#settings){display:none!important}
  </div>
 </div>
 <button class="stageUI" id="cinema" aria-label="隐藏控制栏" title="隐藏控制栏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/><path id="slash" d="M3 3L21 21"/></svg></button>
-<div class="overlay row"><div><div id="title"></div><div id="sub"></div><div id="optics" hidden><button id="sceneOnly">灯阵显字</button><button id="block">无光晕</button><button id="ortho">纯数字</button><button id="mix">六色</button></div></div><button id="reset">↺ 复位</button></div><div id="info"></div><div id="fitting" hidden></div><div id="step" hidden><button id="prev">‹ 上一节</button><button id="next">下一节 ›</button></div><div class="bar"><button id="full">六色总览</button><button id="answers">仅答案</button><button id="pins">逐节检查</button><button id="all">全部接点</button><button id="spin">自转</button></div></section>
+<div class="overlay row"><div><div id="title"></div><div id="sub"></div><div id="optics" hidden><button id="sceneOnly">灯阵显字</button><button id="block">无光晕</button><button id="ortho">纯数字</button><button id="mix">六色</button></div></div><button hidden class="orderSwitch" id="modelOrder" aria-pressed="false" aria-label="答案置顶">答案置顶<span>关</span></button><button id="reset">↺ 复位</button></div><div id="info"></div><div id="fitting" hidden></div><div id="step" hidden><button id="prev">‹ 上一节</button><button id="next">下一节 ›</button></div><div class="bar"><button id="full">六色总览</button><button id="answers">仅答案</button><button id="pins">逐节检查</button><button id="all">全部接点</button><button id="spin">自转</button></div></section>
 <aside><div class="row"><h3>选择视角</h3><small id="desc">灯阵显字</small></div>
 <button class="view" style="--c:#ffda58"><span><b>A<em>　黄 37</em></b>左侧 −90° · 0.75 m</span><canvas></canvas></button>
 <button class="view" style="--c:#62adff"><span><b>B<em>　蓝 49</em></b>正面 0° · 1.65 m</span><canvas></canvas></button>
@@ -427,6 +461,7 @@ $('deckDefault').onclick=()=>{for(const [key,,,,,,def] of sliders)deskControls[k
 
 function displayStage(active){
  showDesk(false)
+ answerFront=false
  stage=active;blackout=false
  document.body.classList.toggle('live',active)
  document.body.classList.remove('clean')
@@ -461,7 +496,7 @@ function stageUI(){
  mark($('demoSpin'),spin)
  mark($('demoAll'),!blackout&&!flashing&&mode<0)
  mark($('demoOff'),blackout);mark($('demoBlink'),flashing)
- $('liveLabel').textContent='舞台实景模拟　·　'+R.length+' 根　·　'+(blackout?'乳白灯罩':mode>=0&&!play?names[mode]+'　'+['左侧 −90°','正面 0°','右侧 +90°'][mode]:flashing?'随机闪烁 '+config.hz.toFixed(2)+' Hz':'六色常亮')
+ $('liveLabel').textContent=(answerFront?'答案置顶　·　':mode>=0&&!overlay?'真实遮挡　·　':'舞台实景模拟　·　')+R.length+' 根　·　'+(blackout?'乳白灯罩':mode>=0&&!play?names[mode]+'　'+['左侧 −90°','正面 0°','右侧 +90°'][mode]:flashing?'随机闪烁 '+config.hz.toFixed(2)+' Hz':'六色常亮')
 }
 document.querySelectorAll('.show').forEach((el,i)=>el.onclick=()=>enterStage(i))
 demoP.forEach((el,i)=>el.onclick=()=>{
@@ -608,7 +643,96 @@ function stageBloom(ctx,project,S,W,H,levels){
  ctx.restore()
 }
 
+// Only an explicit user action can promote an answer. Never persist this flag.
+let answerFront=false
+function updateOrder(){
+ const active=mode>=0&&contextView&&!overlay&&(!play||revealPlay)&&!blackout
+ if(!active)answerFront=false
+ for(const id of ['modelOrder','stageOrder']){
+  const el=$(id)
+  el.hidden=!active
+  el.setAttribute('aria-pressed',String(answerFront))
+  el.classList.toggle('raised',answerFront)
+  el.title=answerFront?'点击恢复真实遮挡':'点击让答案显示在前方'
+  el.querySelector('span').textContent=answerFront?'开':'关'
+ }
+}
+for(const id of ['modelOrder','stageOrder'])$(id).onclick=()=>{
+ answerFront=!answerFront
+ sync()
+}
+
+// Resolve each answer view per pixel. In perspective, inverse camera distance
+// is linear on the projected face, including on very oblique sleeves.
+const surface=document.createElement('canvas'),paint=surface.getContext('2d')
+let depthMap,litMap,pixels,glowPixels
+function startSurface(w,h){
+ if(!pixels||w!==surface.width||h!==surface.height){
+  surface.width=w;surface.height=h
+  depthMap=new Float32Array(w*h)
+  litMap=new Uint8ClampedArray(w*h)
+  pixels=paint.createImageData(w,h)
+ }else{
+  depthMap.fill(0);litMap.fill(0);pixels.data.fill(0)
+ }
+}
+function surfaceFace(q,rgb,power,priority,scaleX,scaleY){
+ const W=surface.width,H=surface.height,rgba=pixels.data
+ let y0=H,y1=0
+ for(const p of q){
+  p[0]*=scaleX;p[1]*=scaleY;p[2]=1/(12-p[2])+(priority?1:0)
+  y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])
+ }
+ const end=Math.min(H,Math.ceil(y1-.5))
+ for(let row=Math.max(0,Math.ceil(y0-.5));row<end;row++){
+  const y=row+.5
+  let left=Infinity,right=-Infinity,nearL=0,nearR=0
+  for(let j=0;j<4;j++){
+   const a=q[j],b=q[(j+1)%4]
+   if((a[1]>y)===(b[1]>y))continue
+   const k=(y-a[1])/(b[1]-a[1]),x=a[0]+(b[0]-a[0])*k,z=a[2]+(b[2]-a[2])*k
+   if(x<left){left=x;nearL=z}
+   if(x>right){right=x;nearR=z}
+  }
+  if(right<=left)continue
+  const x0=Math.max(0,Math.ceil(left-.5)),x1=Math.min(W,Math.ceil(right-.5))
+  const dz=(nearR-nearL)/(right-left)
+  let z=nearL+(x0+.5-left)*dz
+  for(let x=x0,index=row*W+x0;x<x1;x++,index++,z+=dz){
+   if(z<=depthMap[index])continue
+   depthMap[index]=z;litMap[index]=power
+   const j=index*4
+   rgba[j]=rgb[0];rgba[j+1]=rgb[1];rgba[j+2]=rgb[2];rgba[j+3]=255
+  }
+ }
+}
+function finishSurface(ctx,W,H,S,live,m,halo){
+ paint.putImageData(pixels,0,0)
+ // A hidden lamp contributes no pixels to the bloom source. Paint the
+ // opaque foreground over the bloom, including unlit elbows and collars.
+ if(halo){
+  const w=Math.ceil(W*.42),h=Math.ceil(H*.42)
+  setFX(w,h)
+  if(!glowPixels||w!==glowPixels.width||h!==glowPixels.height)glowPixels=fx.createImageData(w,h)
+  const data=glowPixels.data,[r,g,b]=cols[m],s=surface.width,dx=s/w,dy=surface.height/h
+  for(let y=0,out=0;y<h;y++){
+   const a=Math.floor((y+.25)*dy)*s,b2=Math.floor((y+.75)*dy)*s
+   for(let x=0;x<w;x++){
+    const x0=Math.floor((x+.25)*dx),x1=Math.floor((x+.75)*dx)
+    const strength=(litMap[a+x0]+litMap[a+x1]+litMap[b2+x0]+litMap[b2+x1])*.25
+    data[out++]=r;data[out++]=g;data[out++]=b;data[out++]=strength
+   }
+  }
+  fx.putImageData(glowPixels,0,0)
+  ctx.save();ctx.globalCompositeOperation='screen'
+  lightingPass(ctx,W,H,S,live?[[.042,.65],[.138,.54],[.37,.4]]:[[.042,.46],[.14,.3]])
+  ctx.restore()
+ }
+ ctx.drawImage(surface,0,0,W,H)
+}
+
 function sync(){
+ updateOrder()
  if(stage)stageUI()
  const single=mode>=0
  if(/^https?:$/.test(location.protocol)){
@@ -630,6 +754,7 @@ function sync(){
  $('flash').setAttribute('aria-pressed',flashing)
  $('title').textContent=single?names[mode]+(flight?' · 转动中':atPose?'':' · 自由旋转'):mode===-2?'三色答案 · '+D.answerCount+' 根':'六色灯阵 · '+R.length+' 根'
  $('sub').textContent=(single?(overlay?'六色同视角':!contextView?'仅显示数字笔画':occlusion?'原色检查 · 无光晕':'完整灯阵 · 实体遮挡'):(mode===-2?'隐藏全部干扰管':'黄蓝红答案 · 青紫绿干扰'))+(flashing?'　逐管闪烁':'　常亮')
+ if(answerFront)$('sub').textContent='答案置顶 · 辅助显示'
  if(play){
   $('title').textContent=single?'观察位 '+ 'ABC'[mode]:'六色总览'
   $('sub').textContent=revealPlay?'答案显字 · '+(flashing?'逐管闪烁':'单色常亮'):flashing?'比赛模式 · 逐管闪烁':'比赛模式 · 六色常亮'
@@ -856,6 +981,8 @@ function render(can,m,y,e,z,mini=false){
   }
   ctx.globalAlpha=1;return
  }
+ const resolution=Math.max(1,Math.min(2,Math.sqrt(3000000/(W*H))))
+ if(inScene)startSurface(Math.round(W*resolution),Math.round(H*resolution))
  let drawFaces=[]
  for(let f of (withBase&&!live?(chainBase).concat(faces):faces)){
  let i=f.idx;if(i>=0&&!visible(i))continue
@@ -868,7 +995,7 @@ function render(can,m,y,e,z,mini=false){
  const ambient=diffuser(normal,vis,depth,live,focus)
  const sleeve=f.join!==undefined
  const rawLevel=lit?levels[i]:0
- const borrowed=sleeve&&!f.metal&&rawLevel===0&&(!focus||joint===f.join)?J[f.join].ids.find(id=>id!==i&&visible(id)&&levels[id]>0&&(joint<0||J[joint].ids.includes(id))):undefined
+ const borrowed=!inScene&&sleeve&&!f.metal&&rawLevel===0&&(!focus||joint===f.join)?J[f.join].ids.find(id=>id!==i&&visible(id)&&levels[id]>0&&(joint<0||J[joint].ids.includes(id))):undefined
  const source=borrowed===undefined?i:borrowed
  const level=borrowed===undefined?rawLevel:levels[source]*.32
  const rgb=i<0?[32,43,60].map(v=>Math.round(v*a)):cols[R[source].c].map((v,k)=>{
@@ -886,19 +1013,26 @@ function render(can,m,y,e,z,mini=false){
   }
   return Math.round(clip(dark+(Math.min(255,luminous)-dark)*(lit?levels[i]:0),0,255))
  })
- drawFaces.push([depth,q,'rgb('+rgb+')',i])
+ if(inScene&&i>=0){
+  surfaceFace(q,rgb,255*rawLevel,answerFront&&rawLevel>0,surface.width/W,surface.height/H)
+ }else drawFaces.push([depth,q,'rgb('+rgb+')',i])
  }
  drawFaces.sort((a,b)=>a[0]-b[0])
  if(!mini&&!live&&withBase){for(let [,q,c,i] of drawFaces)if(i<0)path(q,c)
  if(N[1]>.11){for(let j=-6;j<=6;j++)for(let k=0;k<2;k++)path([-1.92,1.92].map(t=>project(k?[j/4,.371,t]:[t,.371,j/4])),'#95bbd923',.65)
  path([[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,t])=>project([x*1.92,.371,t*1.92])),'#68849b99',1)}}
- // Single depth order for both the model and the stage, including fittings.
+ if(inScene){
+  R.forEach((r,i)=>targets.push([project(r.a),project(r.b),i]))
+  finishSurface(ctx,W,H,S,live,m,live? !blackout&&brightness.high>0 : !occlusion)
+  return
+ }
+ // The overview has no special answer layer.
  ctx.lineCap='round';ctx.globalCompositeOperation='lighter'
  R.forEach((r,i)=>{
  if(!visible(i))return
  let a=project(r.a),b=project(r.b)
  if(!mini)targets.push([a,b,i])
- if(live||(inScene&&occlusion)||!powered(i)||(!mini&&!inScene&&((sel>=0&&sel!==i)||(joint>=0&&!J[joint].ids.includes(i)))))return
+ if(live||!powered(i)||(!mini&&!inScene&&((sel>=0&&sel!==i)||(joint>=0&&!J[joint].ids.includes(i)))))return
  ctx.globalAlpha=levels[i]
  for(let [h,o] of [[.22,'0a'],[.13,'1c'],[.079,'53']])path([a,b],glow[r.c]+o,Math.max(mini?3:1,S*h))
  });ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
