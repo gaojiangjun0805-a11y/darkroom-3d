@@ -564,12 +564,69 @@ function lightingPass(ctx,W,H,S,passes){
  }
  ctx.drawImage(blurLayer,0,0,W,H)
 }
-function stageFloor(ctx,project,path,S,W,H,levels){
- const top=.38
- const corners=[[-1,-1],[1,-1],[1,1],[-1,1]]
- const box=(h,w=1.92)=>corners.map(([x,z])=>project([x*w,h,z*w]))
- const b=box(0),bottom=Math.max(...b.map(p=>p[1]))
- const center=project([0,0,0])[1],t=box(top)
+// Dimensions in metres. The circular footprint includes all four assemblies.
+const deckRadius=2.95,deckHeight=.38
+const perimeter=Array.from({length:192},(_,i)=>{
+ const t=i*Math.PI/96
+ return [deckRadius*Math.cos(t),deckRadius*Math.sin(t)]
+})
+function deckRing(project,h){
+ return perimeter.map(([x,z])=>project([x,h,z]))
+}
+function deckHull(a,b){
+ const pts=a.concat(b).sort((p,q)=>p[0]-q[0]||p[1]-q[1])
+ function half(seq){
+  const out=[]
+  for(const p of seq){
+   while(out.length>1){
+    const u=out[out.length-2],v=out[out.length-1]
+    if((v[0]-u[0])*(p[1]-u[1])>(v[1]-u[1])*(p[0]-u[0]))break
+    out.pop()
+   }
+   out.push(p)
+  }
+  out.pop()
+  return out
+ }
+ return half(pts).concat(half(pts.reverse()))
+}
+function softSpot(ctx,x,y,rx,ry,color){
+ ctx.save();ctx.translate(x,y);ctx.scale(rx,ry)
+ const g=ctx.createRadialGradient(0,0,.08,0,0,1)
+ g.addColorStop(0,color);g.addColorStop(1,'transparent')
+ ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
+}
+function whiteDeck(ctx,project,path,S,eye,levels=null){
+ const low=deckRing(project,0),top=deckRing(project,deckHeight)
+ const hull=deckHull(low,top)
+ const x=hull.map(p=>p[0]),y=top.map(p=>p[1])
+ const side=ctx.createLinearGradient(Math.min(...x),0,Math.max(...x),0)
+ for(const [at,c] of [[0,'#a1acbe'],[.08,'#d4dbe6'],[.32,'#f6f8fc'],[.55,'#e4e9f0'],[.86,'#b7c2d2'],[1,'#94a0b5']])side.addColorStop(at,c)
+ path(hull,side)
+ if(eye<0){path(low,'#a4b0c2');return}
+ if(eye<=deckHeight)return
+ const cap=ctx.createLinearGradient(0,Math.min(...y),0,Math.max(...y)+.01)
+ cap.addColorStop(0,'#e2e8f1');cap.addColorStop(.67,'#f7f9fc');cap.addColorStop(1,'#fff')
+ path(top,cap)
+ ctx.save();ctx.clip()
+ const flat=Math.min(1,(eye-deckHeight)/12)
+ for(const r of R)if(r.a[1]<deckHeight+.09){
+  const [x,y]=project([r.a[0],deckHeight,r.a[2]])
+  softSpot(ctx,x,y,S*.19,S*(.03+.16*flat),'#32425955')
+ }
+ if(levels)R.forEach((r,i)=>{
+  const y=(r.a[1]+r.b[1])/2
+  if(y>1.9||!levels[i])return
+  const [u,v]=project([(r.a[0]+r.b[0])/2,deckHeight,(r.a[2]+r.b[2])/2])
+  ctx.globalAlpha=.25*levels[i]*Math.min(1,.45/y)
+  softSpot(ctx,u,v,S*(.43+y*.33),S*(.13+y*.1),glow[r.c])
+ })
+ ctx.restore()
+ path(top.concat([top[0]]),'#ffffffdc',Math.max(.7,S*.011))
+}
+function stageFloor(ctx,project,path,S,W,H,levels,eye){
+ const b=deckRing(project,0),bottom=Math.max(...b.map(p=>p[1]))
+ const center=project([0,0,0])[1]
  // Reflected virtual tubes are rendered below the stage plane, then softened in the direction of the brushed floor.
  const w=Math.ceil(W*.32),h=Math.ceil(H*.16)
  setFX(w,h);fx.scale(w/W,h/H);fx.lineCap='round'
@@ -583,50 +640,9 @@ function stageFloor(ctx,project,path,S,W,H,levels){
  ctx.globalCompositeOperation='lighter'
  lightingPass(ctx,W,H,S,[[.037,.22],[.094,.44]])
  ctx.restore()
- const shadow=(x,y,rx,ry,color)=>{
-  ctx.save();ctx.translate(x,y);ctx.scale(rx,ry)
-  const g=ctx.createRadialGradient(0,0,.08,0,0,1);g.addColorStop(0,color);g.addColorStop(1,'transparent')
-  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
- }
- shadow(W/2,center,3.45*S,Math.max(.74*S,bottom-center+.46*S),'#010205ed')
- ctx.save();ctx.filter='blur('+Math.max(2,S*.065)+'px)';path(box(-.035,1.99),'#000c');ctx.restore()
- const farthest=t.reduce((best,p,i)=>p[2]<t[best][2]?i:best,0)
- const high=ctx.createLinearGradient(0,t[farthest][1],0,Math.max(...t.map(p=>p[1]))+1)
- high.addColorStop(0,'#5a6370');high.addColorStop(.12,'#353b46');high.addColorStop(1,'#171b23')
- path(t,high)
- ctx.save();ctx.clip()
- for(const r of R)for(const g of [r.a,r.b])if(g[1]-top<.075){
-  const [x,y]=project([g[0],top,g[2]])
-  shadow(x,y,S*.155,S*.042,'#00000059')
- }
- ctx.globalCompositeOperation='lighter'
- R.forEach((r,i)=>{
-  if(!levels[i])return
-  const x=(r.a[0]+r.b[0])/2,y=(r.a[1]+r.b[1])/2,z=(r.a[2]+r.b[2])/2
-  if(y>1.9)return
-  const p=project([x,top,z])
-  ctx.globalAlpha=.24*levels[i]*Math.min(1,.38/y)
-  shadow(p[0],p[1],S*(.43+y*.33),S*(.13+y*.1),glow[r.c])
- })
- ctx.restore()
- const side=(j,h1,h2,w,colors)=>{
-  const a=box(h1,w),b=box(h2,w),k=(j+1)%4
-  const grad=ctx.createLinearGradient(a[j][0],a[j][1],a[k][0],a[k][1])
-  colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v))
-  path([a[j],a[k],b[k],b[j]],grad)
- }
- for(let j=0;j<4;j++){
-  const k=(j+1)%4
-  if((t[k][0]-t[j][0])>=0)continue
-  side(j,0,top,1.92,['#0e1117','#151821','#0b0d12','#1a1c23','#080a0e'])
-  side(j,.027,.042,1.923,['#202631','#626878','#292f38','#666a73','#161a23'])
-  side(j,top-.044,top-.009,1.924,['#555866','#252c3c','#151921','#363b46','#8a8990'])
-  side(j,top-.008,top,1.924,['#bcc0cd','#404b5e','#697385','#374051','#e6e2d9'])
-  for(let s=1;s<4;s++){
-   const pt=h=>{const ring=box(h,1.925);return add(mul(ring[j],1-s/4),mul(ring[k],s/4))}
-   path([pt(.044),pt(top-.045)],'#08090cb0',.95)
-  }
- }
+ softSpot(ctx,W/2,center,3.65*S,Math.max(.74*S,bottom-center+.46*S),'#010205ed')
+ ctx.save();ctx.filter='blur('+Math.max(2,S*.065)+'px)';path(deckRing(project,-.035),'#000c');ctx.restore()
+ whiteDeck(ctx,project,path,S,eye,levels)
 }
 function stageBloom(ctx,project,S,W,H,levels){
  const w=Math.ceil(W*.36),h=Math.ceil(H*.36)
@@ -768,12 +784,14 @@ function sync(){
 function framing(type,w,h){
  if(stage){
   const close=type!=='overview',portrait=w<h*1.17
-  return [Math.min(w/(6.45),h/(close?5.49:6.06)),portrait?.475:.466]
+  return [Math.min(w/6.7,h/(close?5.49:6.06)),portrait?.475:.466]
  }
  if(type==='isolated')return [Math.min(w/4.15,h/4.45),.51]
- if(type==='answer')return [Math.min(w/6.1,h/5.68),.505]
- if(type==='competition')return [Math.min(w/5.85,h/5.45),.51]
- return [Math.min(w/6.12,h/6.55),.46]
+ if(type==='answer')return [Math.min(w/6.7,h/5.68),.505]
+ if(type==='competition')return [Math.min(w/6.7,h/5.45),.51]
+ // Keep the front edge above the floating controls.
+ const gap=Math.min(86,h*.17),s=Math.min(w/6.7,h/6.55,(h-gap)/6.05)
+ return [s,Math.min(.44,1-(gap+3.27*s)/h)]
 }
 function framingNow(w,h){
  const [s,c]=framing(frameType,w,h)
@@ -937,7 +955,6 @@ function mesh(a,b,r,idx){
  prev=ring
  }return parts.map(([q,t])=>({q,n:unit(t),idx}))
 }
-const base=mesh([0,0,0],[0,.37,0],1.92,-1),chainBase=mesh([0,0,0],[0,.38,0],1.92,-1)
 function render(can,m,y,e,z,mini=false){
  const d=Math.min(devicePixelRatio,2)*(mini?1.5:1),W=can.clientWidth,H=can.clientHeight
  if(!W||!H)return
@@ -958,7 +975,8 @@ function render(can,m,y,e,z,mini=false){
  }
  const powerScale=live?brightness.high/100:1
  const levels=R.map((r,i)=>mini?1:live&&blackout?0:powered(i)?power(i)*powerScale:0)
- if(live)stageFloor(ctx,project,path,S,W,H,levels)
+ if(live)stageFloor(ctx,project,path,S,W,H,levels,O[1]+N[1]*12)
+ else if(withBase&&!mini)whiteDeck(ctx,project,path,S,O[1]+N[1]*12)
  if(!mini)lastLight=levels.map((level,i)=>visible(i)?level:0)
  // Draw a single continuous pass per pen width from projected 3D centerlines.
  if(isolated&&(mini||atPose)){
@@ -984,7 +1002,7 @@ function render(can,m,y,e,z,mini=false){
  const resolution=Math.max(1,Math.min(2,Math.sqrt(3000000/(W*H))))
  if(inScene)startSurface(Math.round(W*resolution),Math.round(H*resolution))
  let drawFaces=[]
- for(let f of (withBase&&!live?(chainBase).concat(faces):faces)){
+ for(let f of faces){
  let i=f.idx;if(i>=0&&!visible(i))continue
  let normal=f.n,vis=dot(normal,sub(add(O,mul(N,12)),f.q[0]))
  if(vis<=0)continue
@@ -998,7 +1016,7 @@ function render(can,m,y,e,z,mini=false){
  const borrowed=!inScene&&sleeve&&!f.metal&&rawLevel===0&&(!focus||joint===f.join)?J[f.join].ids.find(id=>id!==i&&visible(id)&&levels[id]>0&&(joint<0||J[joint].ids.includes(id))):undefined
  const source=borrowed===undefined?i:borrowed
  const level=borrowed===undefined?rawLevel:levels[source]*.32
- const rgb=i<0?[32,43,60].map(v=>Math.round(v*a)):cols[R[source].c].map((v,k)=>{
+ const rgb=cols[R[source].c].map((v,k)=>{
   const luminous=live?v*(.78+.23*a)+Math.max(0,a-.75)*101:v*a+Math.max(0,a-.82)*260
   const dark=unlit&&i===sel?230:ambient[k]*(live?brightness.shade/70:1)*(f.metal?.55:sleeve?1.09:1)
   if(sleeve){
@@ -1018,9 +1036,6 @@ function render(can,m,y,e,z,mini=false){
  }else drawFaces.push([depth,q,'rgb('+rgb+')',i])
  }
  drawFaces.sort((a,b)=>a[0]-b[0])
- if(!mini&&!live&&withBase){for(let [,q,c,i] of drawFaces)if(i<0)path(q,c)
- if(N[1]>.11){for(let j=-6;j<=6;j++)for(let k=0;k<2;k++)path([-1.92,1.92].map(t=>project(k?[j/4,.371,t]:[t,.371,j/4])),'#95bbd923',.65)
- path([[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,t])=>project([x*1.92,.371,t*1.92])),'#68849b99',1)}}
  if(inScene){
   R.forEach((r,i)=>targets.push([project(r.a),project(r.b),i]))
   finishSurface(ctx,W,H,S,live,m,live? !blackout&&brightness.high>0 : !occlusion)
