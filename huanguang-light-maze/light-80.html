@@ -104,10 +104,70 @@ function buildAssembly(){
 }
 
 const faces=buildAssembly()
-const base=mesh([0,0,0],[0,.38,0],1.92,-1)
+// Dimensions in metres. The circular footprint includes all four assemblies.
+const deckRadius=2.95,deckHeight=.38
+const perimeter=Array.from({length:192},(_,i)=>{
+ const t=i*Math.PI/96
+ return [deckRadius*Math.cos(t),deckRadius*Math.sin(t)]
+})
+function deckRing(project,h){
+ return perimeter.map(([x,z])=>project([x,h,z]))
+}
+function deckHull(a,b){
+ const pts=a.concat(b).sort((p,q)=>p[0]-q[0]||p[1]-q[1])
+ function half(seq){
+  const out=[]
+  for(const p of seq){
+   while(out.length>1){
+    const u=out[out.length-2],v=out[out.length-1]
+    if((v[0]-u[0])*(p[1]-u[1])>(v[1]-u[1])*(p[0]-u[0]))break
+    out.pop()
+   }
+   out.push(p)
+  }
+  out.pop()
+  return out
+ }
+ return half(pts).concat(half(pts.reverse()))
+}
+function softSpot(ctx,x,y,rx,ry,color){
+ ctx.save();ctx.translate(x,y);ctx.scale(rx,ry)
+ const g=ctx.createRadialGradient(0,0,.08,0,0,1)
+ g.addColorStop(0,color);g.addColorStop(1,'transparent')
+ ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
+}
+function whiteDeck(ctx,project,path,S,eye,levels=null){
+ const low=deckRing(project,0),top=deckRing(project,deckHeight)
+ const hull=deckHull(low,top)
+ const x=hull.map(p=>p[0]),y=top.map(p=>p[1])
+ const side=ctx.createLinearGradient(Math.min(...x),0,Math.max(...x),0)
+ for(const [at,c] of [[0,'#a1acbe'],[.08,'#d4dbe6'],[.32,'#f6f8fc'],[.55,'#e4e9f0'],[.86,'#b7c2d2'],[1,'#94a0b5']])side.addColorStop(at,c)
+ path(hull,side)
+ if(eye<0){path(low,'#a4b0c2');return}
+ if(eye<=deckHeight)return
+ const cap=ctx.createLinearGradient(0,Math.min(...y),0,Math.max(...y)+.01)
+ cap.addColorStop(0,'#e2e8f1');cap.addColorStop(.67,'#f7f9fc');cap.addColorStop(1,'#fff')
+ path(top,cap)
+ ctx.save();ctx.clip()
+ const flat=Math.min(1,(eye-deckHeight)/12)
+ for(const r of R)if(r.a[1]<deckHeight+.09){
+  const [x,y]=project([r.a[0],deckHeight,r.a[2]])
+  softSpot(ctx,x,y,S*.19,S*(.03+.16*flat),'#32425955')
+ }
+ if(levels)R.forEach((r,i)=>{
+  const y=(r.a[1]+r.b[1])/2
+  if(y>1.9||!levels[i])return
+  const [u,v]=project([(r.a[0]+r.b[0])/2,deckHeight,(r.a[2]+r.b[2])/2])
+  ctx.globalAlpha=.25*levels[i]*Math.min(1,.45/y)
+  softSpot(ctx,u,v,S*(.43+y*.33),S*(.13+y*.1),glow[r.c])
+ })
+ ctx.restore()
+ path(top.concat([top[0]]),'#ffffffdc',Math.max(.7,S*.011))
+}
+
 const O=[0,1.65,0]
 let yaw=.57,elev=.41,zoom=1,blend=0
-let W,H,S,center,U,N,V,camera,projected,lines,plinth
+let W,H,S,center,U,N,V,camera,projected,lines
 function project(p){
  const a=sub(p,O),depth=dot(a,N),s=S*12/(12-depth)
  return [W/2+dot(a,U)*s,H*center-dot(a,V)*s,depth]
@@ -123,7 +183,6 @@ function prepare(f){
  if(vis<=0)return null
  const q=f.q.map(project),depth=(q[0][2]+q[1][2]+q[2][2]+q[3][2])*.25
  const shade=.55+.44*Math.min(1,vis/12)+.15*f.n[1]
- if(i<0)return {q,depth,rgb:'rgb('+[32,43,60].map(v=>Math.round(v*shade))+')'}
  const ambient=135+clip(.52*vis/12+.31*f.n[1]+.12*f.n[0]+.12,0,1)*69+depth*8
  const sleeve=f.join!==undefined
  const off=[ambient-3,ambient,ambient+6].map(v=>v*(f.metal?.55:sleeve?1.09:1))
@@ -140,11 +199,10 @@ function updateProjection(){
  U=[Math.cos(yaw),0,-Math.sin(yaw)]
  N=[Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev)]
  V=cross(N,U);camera=add(O,mul(N,12))
- const s0=Math.min(W/5.9,H/5.2),s1=Math.min(W/5.65,H/4.7)
+ const s0=Math.min(W/6.7,H/6.05),s1=Math.min(W/6.7,H/4.95)
  S=zoom*(s0+(s1-s0)*blend)
- center=.447+.044*blend
+ center=.5-(.78*s0*(1-blend)+.18*s1*blend)/H
  const order=(a,b)=>a.depth-b.depth
- plinth=base.map(prepare).filter(Boolean).sort(order)
  projected=faces.map(prepare).filter(Boolean).sort(order)
  lines=R.map(r=>[project(r.a),project(r.b)])
 }
@@ -158,14 +216,7 @@ function background(){
    path([-6,6].map(k=>project(j?[k,-.02,i/2]:[i/2,-.02,k])),fade,.72)
   ctx.globalAlpha=1
  }
- for(const f of plinth)path(f.q,f.rgb)
- if(camera[1]>.38){
-  const alpha=clip((camera[1]-.38)/3,0,1)
-  ctx.globalAlpha=alpha
-  for(let j=-7;j<=7;j++)for(let k=0;k<2;k++)path([-1.92,1.92].map(t=>project(k?[j/4,.381,t]:[t,.381,j/4])),'#95bbd923',.65)
-  path([[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,t])=>project([x*1.92,.381,t*1.92])),'#68849b99',1)
-  ctx.globalAlpha=1
- }
+ whiteDeck(ctx,project,path,S,camera[1])
 }
 function overview(){
  const levels=R.map((_,i)=>power(i))
