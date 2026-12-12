@@ -1,0 +1,1663 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1"><title>幻光迷阵 · 全连通灯阵</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0e14;color:#e7edf5;font:14px system-ui,"Microsoft YaHei",sans-serif;--edge:#28303d;--muted:#9da9be;--teal:#77e7ca}button{font:inherit;color:inherit;border:1px solid var(--edge);background:#151c27;cursor:pointer;border-radius:9px;padding:9px 14px;transition:.15s}button:hover,button.on{background:#273342;border-color:#617185}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:76px;padding:0 3vw;border-bottom:1px solid var(--edge)}h1{font-size:21px;letter-spacing:3px;margin:0}small,.mono{font:12px ui-monospace,Consolas,monospace;color:var(--muted);letter-spacing:1px}.logo{width:33px;height:33px;margin-right:6px}.ok{color:var(--teal);font-size:13px}.ok:before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:8px;box-shadow:0 0 9px #70ffba50}
+main{display:grid;grid-template-columns:1fr 310px;max-width:1800px;margin:auto;min-height:640px;height:calc(100dvh - 128px)}.world{position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 47% 42%,#192536,#0a0e16 74%)}#scene{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#scene:active{cursor:grabbing}.overlay{position:absolute;left:24px;right:24px;top:21px;align-items:flex-start;pointer-events:none}.overlay button{pointer-events:all}#title{font-weight:600;font-size:18px;margin-bottom:6px}#sub,.hint{font-size:12px;color:var(--muted)}.bar{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:5px;white-space:nowrap;background:#101720ee;border:1px solid #354052;border-radius:14px;padding:5px}.bar button{padding:8px 12px;border-color:transparent;background:none}.bar button:hover,.bar button.on{background:#2a3748}.bar button.on{color:var(--teal)}
+#info{position:absolute;bottom:85px;left:50%;transform:translateX(-50%);background:#080e17ee;border-radius:9px;padding:10px 16px;max-width:95%;width:max-content;font-size:13px;border:1px solid #3c4b62}#info:empty{display:none}
+aside{border-left:1px solid var(--edge);padding:22px;display:flex;flex-direction:column;gap:12px;background:#0f141c}.view{flex:1;display:flex;align-items:center;justify-content:space-between;text-align:left;min-height:94px;padding:12px 14px;background:#121923}.view.on{border-color:var(--c);background:#1c2632}.view b{font:600 18px system-ui;color:var(--c);display:block;margin-bottom:8px}.view canvas{height:100%;max-height:118px;width:49%}.view span{color:#adb8ca;font-size:12px}h3{font-size:14px;margin:0;font-weight:600}.stat{display:flex;justify-content:space-between;padding:16px 0;border-top:1px solid var(--edge);margin-top:5px}.stat b{font:23px monospace;display:block;color:#f4f7ff;margin-bottom:6px}.stat div{font-size:12px;color:var(--muted)}footer{padding:0 3vw;height:52px;border-top:1px solid var(--edge);font-size:12px;color:#96a3b5}dialog{background:#111924;border:1px solid #425267;border-radius:16px;color:white;width:min(600px,94%);max-height:80vh}dialog::backdrop{background:#0009}dialog p{line-height:1.7;color:#bbc5d8}table{width:100%;font-size:13px;text-align:left;border-spacing:0}td,th{padding:9px 3px;border-bottom:1px solid #2e3847}td button{padding:4px 8px}
+@media(max-width:800px){main{display:flex;flex-direction:column;height:auto;min-height:0}header{height:56px}h1{font-size:17px}header small,footer small{display:none}.world{height:60svh;min-height:390px}.overlay{left:12px;right:12px;top:10px}.overlay button{padding:6px 9px}.bar{bottom:8px;gap:0}.bar button{padding:7px;font-size:12px}#info{bottom:61px}aside{padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}aside>*:not(.view){grid-column:span 3}.view{flex-direction:column-reverse;padding:5px;text-align:center}.view canvas{height:70px;width:100%}.view b{font-size:14px;margin:0}.view span{font-size:11px}.stat{padding:6px 0}.stat b{font-size:18px}footer{height:auto;padding:10px}.ok{font-size:11px}#title{font-size:15px}#sub{max-width:225px}}
+</style>
+<header><div class="row"><svg class="logo" viewBox="0 0 32 32" stroke-width="3.7" fill="none"><path d="M2 25V9L16 2" stroke="#ffd34b"/><path d="M16 30L30 23V7" stroke="#508dff"/><path d="M3 9L16 16L30 8 M16 16V30" stroke="#ff5364"/></svg><h1>幻光迷阵</h1><small> / &nbsp; 全连通灯阵</small></div><div class="row"><span class="ok">答案管全部连通</span><button onclick="audit.showModal()">接角清单 ↗</button></div></header>
+<main><section class="world"><canvas id="scene"></canvas><div class="overlay row"><div><div id="title"></div><div id="sub"></div></div><button id="reset">↺ 复位</button></div><div id="info"></div><div class="bar"><button id="full">三色全亮</button><button id="pins">异色接点</button><button id="all">全部接点</button><button id="spin">自动旋转</button></div></section>
+<aside><div class="row"><h3>观察位</h3><small>单色投影</small></div>
+<button class="view" style="--c:#ffda58"><span><b>A　黄 37</b>左 · 仰视 0.75 m</span><canvas></canvas></button>
+<button class="view" style="--c:#62adff"><span><b>B　蓝 49</b>中 · 平视 1.65 m</span><canvas></canvas></button>
+<button class="view" style="--c:#ff6677"><span><b>C　红 92</b>右 · 俯视 2.00 m</span><canvas></canvas></button>
+<div class="stat"><div><b>46</b>有效管段</div><div><b>33</b>连接点</div><div><b>07</b>异色接点</div></div>
+<div class="row"><h3>实际夹角</h3><span class="ok">73 / 73 通过</span></div>
+<div style="background:linear-gradient(90deg,#fbc669 2.74%,#7fa6ee 2.74% 76.71%,#73d6bc 76.71%);height:4px;border-radius:4px"></div>
+<div class="row mono"><span>45° × 2</span><span>90° × 54</span><span>180° × 17</span></div></aside></main>
+<footer><span>拖动旋转 360°　·　滚轮或双指缩放　·　点选管段查看编号</span><small>几何试验稿　/　方管 60 mm　/　观察半径 12 m</small></footer>
+<dialog id="audit"><div class="row"><h3>接角清单 · 33 个节点</h3><button onclick="audit.close()">关闭 ×</button></div><p>按节点向外的每两根管段测量三维夹角。直通为 180°。带 ◆ 的节点连接不同颜色。点击定位后可旋转查看。</p><table><thead><tr><th>节点</th><th>管段</th><th>夹角</th><th></th></tr></thead><tbody id="list"></tbody></table></dialog>
+<script>
+const D={
+ "rods": [
+  {
+   "a": [
+    -1.25,
+    0.4,
+    -0.75
+   ],
+   "b": [
+    -1.25,
+    0.4,
+    0.4
+   ],
+   "c": 0,
+   "n": "3",
+   "parent": 1
+  },
+  {
+   "a": [
+    -1.25,
+    0.4,
+    0.4
+   ],
+   "b": [
+    -0.65,
+    0.4,
+    0.4
+   ],
+   "c": 0,
+   "n": "3",
+   "parent": 2
+  },
+  {
+   "a": [
+    -1.25,
+    1.65,
+    -0.75
+   ],
+   "b": [
+    -0.65,
+    1.65,
+    -0.75
+   ],
+   "c": 0,
+   "n": "3",
+   "parent": 3
+  },
+  {
+   "a": [
+    -0.65,
+    1.65,
+    -0.75
+   ],
+   "b": [
+    -0.65,
+    1.65,
+    0.25
+   ],
+   "c": 0,
+   "n": "3",
+   "parent": 4
+  },
+  {
+   "a": [
+    -0.65,
+    1.65,
+    0.25
+   ],
+   "b": [
+    -0.65,
+    1.65,
+    0.4
+   ],
+   "c": 0,
+   "n": "3",
+   "parent": 4
+  },
+  {
+   "a": [
+    -1.525,
+    2.9,
+    -0.475
+   ],
+   "b": [
+    -0.65,
+    2.9,
+    0.4
+   ],
+   "c": 0,
+   "n": "3",
+   "parent": 5
+  },
+  {
+   "a": [
+    -0.65,
+    0.4,
+    0.4
+   ],
+   "b": [
+    -0.65,
+    1.65,
+    0.4
+   ],
+   "c": 0,
+   "n": "3",
+   "parent": 6
+  },
+  {
+   "a": [
+    -0.65,
+    1.65,
+    0.4
+   ],
+   "b": [
+    -0.65,
+    2.9,
+    0.4
+   ],
+   "c": 0,
+   "n": "3",
+   "parent": 6
+  },
+  {
+   "a": [
+    -0.25,
+    2.9,
+    0.5
+   ],
+   "b": [
+    0.0,
+    2.9,
+    0.5
+   ],
+   "c": 0,
+   "n": "7",
+   "parent": 7
+  },
+  {
+   "a": [
+    0.0,
+    2.9,
+    0.5
+   ],
+   "b": [
+    1.0,
+    2.9,
+    0.5
+   ],
+   "c": 0,
+   "n": "7",
+   "parent": 7
+  },
+  {
+   "a": [
+    1.0,
+    2.9,
+    0.5
+   ],
+   "b": [
+    1.5,
+    2.9,
+    0.5
+   ],
+   "c": 0,
+   "n": "7",
+   "parent": 7
+  },
+  {
+   "a": [
+    1.5,
+    0.388,
+    -1.384
+   ],
+   "b": [
+    1.5,
+    2.9,
+    0.5
+   ],
+   "c": 0,
+   "n": "7",
+   "parent": 8
+  },
+  {
+   "a": [
+    -1.375,
+    1.65,
+    0.25
+   ],
+   "b": [
+    -0.65,
+    1.65,
+    0.25
+   ],
+   "c": 1,
+   "n": "4",
+   "parent": 9
+  },
+  {
+   "a": [
+    -0.65,
+    1.65,
+    0.25
+   ],
+   "b": [
+    -0.125,
+    1.65,
+    0.25
+   ],
+   "c": 1,
+   "n": "4",
+   "parent": 9
+  },
+  {
+   "a": [
+    -0.125,
+    0.4,
+    0.25
+   ],
+   "b": [
+    -0.125,
+    1.65,
+    0.25
+   ],
+   "c": 1,
+   "n": "4",
+   "parent": 10
+  },
+  {
+   "a": [
+    -0.125,
+    1.65,
+    0.25
+   ],
+   "b": [
+    -0.125,
+    2.9,
+    0.25
+   ],
+   "c": 1,
+   "n": "4",
+   "parent": 10
+  },
+  {
+   "a": [
+    -1.375,
+    1.65,
+    0.25
+   ],
+   "b": [
+    -0.125,
+    2.9,
+    0.25
+   ],
+   "c": 1,
+   "n": "4",
+   "parent": 11
+  },
+  {
+   "a": [
+    0.125,
+    0.4,
+    -0.38
+   ],
+   "b": [
+    1.0,
+    0.4,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 12
+  },
+  {
+   "a": [
+    1.0,
+    0.4,
+    -0.38
+   ],
+   "b": [
+    1.375,
+    0.4,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 12
+  },
+  {
+   "a": [
+    0.125,
+    1.65,
+    -0.38
+   ],
+   "b": [
+    1.0,
+    1.65,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 13
+  },
+  {
+   "a": [
+    1.0,
+    1.65,
+    -0.38
+   ],
+   "b": [
+    1.375,
+    1.65,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 13
+  },
+  {
+   "a": [
+    0.125,
+    2.9,
+    -0.38
+   ],
+   "b": [
+    1.0,
+    2.9,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 14
+  },
+  {
+   "a": [
+    1.0,
+    2.9,
+    -0.38
+   ],
+   "b": [
+    1.375,
+    2.9,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 14
+  },
+  {
+   "a": [
+    1.375,
+    0.4,
+    -0.38
+   ],
+   "b": [
+    1.375,
+    1.65,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 15
+  },
+  {
+   "a": [
+    1.375,
+    1.65,
+    -0.38
+   ],
+   "b": [
+    1.375,
+    2.9,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 15
+  },
+  {
+   "a": [
+    0.125,
+    1.65,
+    -0.38
+   ],
+   "b": [
+    0.125,
+    2.9,
+    -0.38
+   ],
+   "c": 1,
+   "n": "9",
+   "parent": 16
+  },
+  {
+   "a": [
+    -0.5,
+    0.4,
+    1.5
+   ],
+   "b": [
+    -0.5,
+    0.4,
+    0.25
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 17
+  },
+  {
+   "a": [
+    -0.5,
+    0.4,
+    0.25
+   ],
+   "b": [
+    -0.125,
+    0.4,
+    0.25
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 18
+  },
+  {
+   "a": [
+    -0.125,
+    0.4,
+    0.25
+   ],
+   "b": [
+    0.0,
+    0.4,
+    0.25
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 18
+  },
+  {
+   "a": [
+    -0.5,
+    1.65,
+    1.5
+   ],
+   "b": [
+    0.0,
+    1.65,
+    1.5
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 19
+  },
+  {
+   "a": [
+    0.0,
+    1.65,
+    1.5
+   ],
+   "b": [
+    0.0,
+    1.65,
+    0.25
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 20
+  },
+  {
+   "a": [
+    -0.5,
+    2.9,
+    1.5
+   ],
+   "b": [
+    0.0,
+    2.9,
+    1.5
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 21
+  },
+  {
+   "a": [
+    0.0,
+    2.9,
+    1.5
+   ],
+   "b": [
+    0.0,
+    2.9,
+    0.5
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 22
+  },
+  {
+   "a": [
+    0.0,
+    2.9,
+    0.5
+   ],
+   "b": [
+    0.0,
+    2.9,
+    0.25
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 22
+  },
+  {
+   "a": [
+    0.0,
+    0.4,
+    0.25
+   ],
+   "b": [
+    0.0,
+    1.65,
+    0.25
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 23
+  },
+  {
+   "a": [
+    0.0,
+    1.65,
+    0.25
+   ],
+   "b": [
+    0.0,
+    2.9,
+    0.25
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 23
+  },
+  {
+   "a": [
+    -0.5,
+    1.65,
+    1.5
+   ],
+   "b": [
+    -0.5,
+    2.9,
+    1.5
+   ],
+   "c": 2,
+   "n": "9",
+   "parent": 24
+  },
+  {
+   "a": [
+    1.0,
+    0.4,
+    0.75
+   ],
+   "b": [
+    1.0,
+    0.4,
+    -0.38
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 25
+  },
+  {
+   "a": [
+    1.0,
+    0.4,
+    -0.38
+   ],
+   "b": [
+    1.0,
+    0.4,
+    -1.0
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 25
+  },
+  {
+   "a": [
+    1.0,
+    1.65,
+    0.75
+   ],
+   "b": [
+    1.0,
+    1.65,
+    -0.38
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 26
+  },
+  {
+   "a": [
+    1.0,
+    1.65,
+    -0.38
+   ],
+   "b": [
+    1.0,
+    1.65,
+    -1.0
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 26
+  },
+  {
+   "a": [
+    1.0,
+    2.9,
+    0.75
+   ],
+   "b": [
+    1.0,
+    2.9,
+    0.5
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 27
+  },
+  {
+   "a": [
+    1.0,
+    2.9,
+    0.5
+   ],
+   "b": [
+    1.0,
+    2.9,
+    -0.38
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 27
+  },
+  {
+   "a": [
+    1.0,
+    2.9,
+    -0.38
+   ],
+   "b": [
+    1.0,
+    2.9,
+    -1.0
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 27
+  },
+  {
+   "a": [
+    1.0,
+    1.65,
+    -1.0
+   ],
+   "b": [
+    1.0,
+    2.9,
+    -1.0
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 28
+  },
+  {
+   "a": [
+    1.0,
+    0.4,
+    0.75
+   ],
+   "b": [
+    1.0,
+    1.65,
+    0.75
+   ],
+   "c": 2,
+   "n": "2",
+   "parent": 29
+  }
+ ],
+ "joints": [
+  {
+   "x": [
+    -1.25,
+    0.4,
+    0.4
+   ],
+   "ids": [
+    0,
+    1
+   ],
+   "pairs": [
+    [
+     0,
+     1,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -0.65,
+    0.4,
+    0.4
+   ],
+   "ids": [
+    1,
+    6
+   ],
+   "pairs": [
+    [
+     1,
+     6,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -0.65,
+    1.65,
+    -0.75
+   ],
+   "ids": [
+    2,
+    3
+   ],
+   "pairs": [
+    [
+     2,
+     3,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -0.65,
+    1.65,
+    0.4
+   ],
+   "ids": [
+    4,
+    6,
+    7
+   ],
+   "pairs": [
+    [
+     4,
+     6,
+     90
+    ],
+    [
+     4,
+     7,
+     90
+    ],
+    [
+     6,
+     7,
+     180
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -0.65,
+    1.65,
+    0.25
+   ],
+   "ids": [
+    3,
+    4,
+    12,
+    13
+   ],
+   "pairs": [
+    [
+     3,
+     4,
+     180
+    ],
+    [
+     3,
+     12,
+     90
+    ],
+    [
+     3,
+     13,
+     90
+    ],
+    [
+     4,
+     12,
+     90
+    ],
+    [
+     4,
+     13,
+     90
+    ],
+    [
+     12,
+     13,
+     180
+    ]
+   ],
+   "multi": true
+  },
+  {
+   "x": [
+    -0.65,
+    2.9,
+    0.4
+   ],
+   "ids": [
+    5,
+    7
+   ],
+   "pairs": [
+    [
+     5,
+     7,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    1.5,
+    2.9,
+    0.5
+   ],
+   "ids": [
+    10,
+    11
+   ],
+   "pairs": [
+    [
+     10,
+     11,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    0.0,
+    2.9,
+    0.5
+   ],
+   "ids": [
+    8,
+    9,
+    32,
+    33
+   ],
+   "pairs": [
+    [
+     8,
+     9,
+     180
+    ],
+    [
+     8,
+     32,
+     90
+    ],
+    [
+     8,
+     33,
+     90
+    ],
+    [
+     9,
+     32,
+     90
+    ],
+    [
+     9,
+     33,
+     90
+    ],
+    [
+     32,
+     33,
+     180
+    ]
+   ],
+   "multi": true
+  },
+  {
+   "x": [
+    1.0,
+    2.9,
+    0.5
+   ],
+   "ids": [
+    9,
+    10,
+    41,
+    42
+   ],
+   "pairs": [
+    [
+     9,
+     10,
+     180
+    ],
+    [
+     9,
+     41,
+     90
+    ],
+    [
+     9,
+     42,
+     90
+    ],
+    [
+     10,
+     41,
+     90
+    ],
+    [
+     10,
+     42,
+     90
+    ],
+    [
+     41,
+     42,
+     180
+    ]
+   ],
+   "multi": true
+  },
+  {
+   "x": [
+    -0.125,
+    1.65,
+    0.25
+   ],
+   "ids": [
+    13,
+    14,
+    15
+   ],
+   "pairs": [
+    [
+     13,
+     14,
+     90
+    ],
+    [
+     13,
+     15,
+     90
+    ],
+    [
+     14,
+     15,
+     180
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -1.375,
+    1.65,
+    0.25
+   ],
+   "ids": [
+    12,
+    16
+   ],
+   "pairs": [
+    [
+     12,
+     16,
+     45
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -0.125,
+    2.9,
+    0.25
+   ],
+   "ids": [
+    15,
+    16
+   ],
+   "pairs": [
+    [
+     15,
+     16,
+     45
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -0.125,
+    0.4,
+    0.25
+   ],
+   "ids": [
+    14,
+    27,
+    28
+   ],
+   "pairs": [
+    [
+     14,
+     27,
+     90
+    ],
+    [
+     14,
+     28,
+     90
+    ],
+    [
+     27,
+     28,
+     180
+    ]
+   ],
+   "multi": true
+  },
+  {
+   "x": [
+    1.375,
+    0.4,
+    -0.38
+   ],
+   "ids": [
+    18,
+    23
+   ],
+   "pairs": [
+    [
+     18,
+     23,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    1.0,
+    0.4,
+    -0.38
+   ],
+   "ids": [
+    17,
+    18,
+    37,
+    38
+   ],
+   "pairs": [
+    [
+     17,
+     18,
+     180
+    ],
+    [
+     17,
+     37,
+     90
+    ],
+    [
+     17,
+     38,
+     90
+    ],
+    [
+     18,
+     37,
+     90
+    ],
+    [
+     18,
+     38,
+     90
+    ],
+    [
+     37,
+     38,
+     180
+    ]
+   ],
+   "multi": true
+  },
+  {
+   "x": [
+    1.375,
+    1.65,
+    -0.38
+   ],
+   "ids": [
+    20,
+    23,
+    24
+   ],
+   "pairs": [
+    [
+     20,
+     23,
+     90
+    ],
+    [
+     20,
+     24,
+     90
+    ],
+    [
+     23,
+     24,
+     180
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    0.125,
+    1.65,
+    -0.38
+   ],
+   "ids": [
+    19,
+    25
+   ],
+   "pairs": [
+    [
+     19,
+     25,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    1.0,
+    1.65,
+    -0.38
+   ],
+   "ids": [
+    19,
+    20,
+    39,
+    40
+   ],
+   "pairs": [
+    [
+     19,
+     20,
+     180
+    ],
+    [
+     19,
+     39,
+     90
+    ],
+    [
+     19,
+     40,
+     90
+    ],
+    [
+     20,
+     39,
+     90
+    ],
+    [
+     20,
+     40,
+     90
+    ],
+    [
+     39,
+     40,
+     180
+    ]
+   ],
+   "multi": true
+  },
+  {
+   "x": [
+    1.375,
+    2.9,
+    -0.38
+   ],
+   "ids": [
+    22,
+    24
+   ],
+   "pairs": [
+    [
+     22,
+     24,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    0.125,
+    2.9,
+    -0.38
+   ],
+   "ids": [
+    21,
+    25
+   ],
+   "pairs": [
+    [
+     21,
+     25,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    1.0,
+    2.9,
+    -0.38
+   ],
+   "ids": [
+    21,
+    22,
+    42,
+    43
+   ],
+   "pairs": [
+    [
+     21,
+     22,
+     180
+    ],
+    [
+     21,
+     42,
+     90
+    ],
+    [
+     21,
+     43,
+     90
+    ],
+    [
+     22,
+     42,
+     90
+    ],
+    [
+     22,
+     43,
+     90
+    ],
+    [
+     42,
+     43,
+     180
+    ]
+   ],
+   "multi": true
+  },
+  {
+   "x": [
+    -0.5,
+    0.4,
+    0.25
+   ],
+   "ids": [
+    26,
+    27
+   ],
+   "pairs": [
+    [
+     26,
+     27,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    0.0,
+    0.4,
+    0.25
+   ],
+   "ids": [
+    28,
+    34
+   ],
+   "pairs": [
+    [
+     28,
+     34,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    0.0,
+    1.65,
+    1.5
+   ],
+   "ids": [
+    29,
+    30
+   ],
+   "pairs": [
+    [
+     29,
+     30,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -0.5,
+    1.65,
+    1.5
+   ],
+   "ids": [
+    29,
+    36
+   ],
+   "pairs": [
+    [
+     29,
+     36,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    0.0,
+    1.65,
+    0.25
+   ],
+   "ids": [
+    30,
+    34,
+    35
+   ],
+   "pairs": [
+    [
+     30,
+     34,
+     90
+    ],
+    [
+     30,
+     35,
+     90
+    ],
+    [
+     34,
+     35,
+     180
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    0.0,
+    2.9,
+    1.5
+   ],
+   "ids": [
+    31,
+    32
+   ],
+   "pairs": [
+    [
+     31,
+     32,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    -0.5,
+    2.9,
+    1.5
+   ],
+   "ids": [
+    31,
+    36
+   ],
+   "pairs": [
+    [
+     31,
+     36,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    0.0,
+    2.9,
+    0.25
+   ],
+   "ids": [
+    33,
+    35
+   ],
+   "pairs": [
+    [
+     33,
+     35,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    1.0,
+    0.4,
+    0.75
+   ],
+   "ids": [
+    37,
+    45
+   ],
+   "pairs": [
+    [
+     37,
+     45,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    1.0,
+    1.65,
+    -1.0
+   ],
+   "ids": [
+    40,
+    44
+   ],
+   "pairs": [
+    [
+     40,
+     44,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    1.0,
+    1.65,
+    0.75
+   ],
+   "ids": [
+    39,
+    45
+   ],
+   "pairs": [
+    [
+     39,
+     45,
+     90
+    ]
+   ],
+   "multi": false
+  },
+  {
+   "x": [
+    1.0,
+    2.9,
+    -1.0
+   ],
+   "ids": [
+    43,
+    44
+   ],
+   "pairs": [
+    [
+     43,
+     44,
+     90
+    ]
+   ],
+   "multi": false
+  }
+ ],
+ "angles": {
+  "90": 54,
+  "180": 17,
+  "45": 2
+ },
+ "width": 0.06
+},$=id=>document.getElementById(id),R=D.rods,J=D.joints,views=[...document.querySelectorAll('.view')],canvas=$('scene'),names=['A · 黄色 37','B · 蓝色 49','C · 红色 92'],cols=[[255,198,18],[34,134,255],[255,42,67]],glow=['#ffc228','#3689ff','#ff3645'],num=i=>String(i+1).padStart(2,'0')
+const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),sub=(a,b)=>add(a,mul(b,-1)),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>mul(a,1/Math.hypot(...a)),cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
+let yaw,elev,zoom=1,mode=-1,spin=false,marks=0,sel=-1,joint=-1,targets=[],points=[],moved=false
+function pose(c){return c<0?[.57,.41]:[(c-1)*Math.PI/4,Math.asin([-.9,0,.35][c]/12)]}
+function sync(){
+ views.forEach((v,i)=>v.classList.toggle('on',mode===i))
+ for(let [id,on] of [['full',mode<0],['pins',marks===1],['all',marks===2],['spin',spin]])$(id).classList.toggle('on',on)
+ $('title').textContent=mode<0?'三色全亮 · 整体结构':names[mode]+' · 单色观察'
+ $('sub').textContent=mode<0?'29 根直管按接点分段 · 无辅助连杆':'仅显示该色有效管 · 其余管件隐藏'
+ $('info').textContent=joint>=0?'节点 '+num(joint)+'　管段 '+J[joint].ids.map(num).join(' / ')+'　'+angleText(J[joint]):sel>=0?'管段 '+num(sel)+'　'+'黄蓝红'[R[sel].c]+'色「'+R[sel].n+'」　轴长 '+Math.round(1000*Math.hypot(...sub(R[sel].a,R[sel].b)))+' mm':marks?'点击标记查看接角':''
+ draw()
+}
+function setView(c){mode=c;[yaw,elev]=pose(c);marks=0;sel=joint=-1;spin=false;sync()}
+function angleText(j){const a={};j.pairs.forEach(v=>a[v[2]]=(a[v[2]]||0)+1);return Object.entries(a).map(([k,v])=>k+'°'+(v>1?'×'+v:'')).join(' · ')}
+$('list').innerHTML=J.map((j,i)=>'<tr><td>'+num(i)+(j.multi?' ◆':'')+'</td><td>'+j.ids.map(num).join(' / ')+'</td><td>'+angleText(j)+'</td><td><button onclick="locate('+i+')">定位</button></td></tr>').join('')
+function locate(i){$('audit').close();mode=-1;sel=-1;joint=i;marks=0;spin=false;sync()}
+function mesh(a,b,r,idx){
+ const w=unit(sub(b,a)),u=mul(unit(cross(w,Math.abs(w[1])>.99?[0,0,1]:[0,1,0])),r),v=cross(w,u),parts=[],n=idx<0?1:Math.ceil(Math.hypot(...sub(a,b))/.12)
+ let prev
+ for(let k=0;k<=n;k++){
+ let p=add(a,mul(sub(b,a),k/n)),ring=[add(u,v),sub(v,u),mul(add(u,v),-1),sub(u,v)].map(d=>add(p,d))
+ if(k)for(let j=0;j<4;j++){let h=(j+1)%4;parts.push([[prev[j],prev[h],ring[h],ring[j]],[v,mul(u,-1),mul(v,-1),u][j]])}
+ if(k===0||k===n)parts.push([ring,k?w:mul(w,-1)])
+ prev=ring
+ }return parts.map(([q,t])=>({q,n:unit(t),idx}))
+}
+const faces=R.flatMap((r,i)=>mesh(r.a,r.b,.03,i)),base=mesh([0,0,0],[0,.37,0],1.725,-1)
+function render(can,m,y,e,z,mini=false){
+ const d=Math.min(devicePixelRatio,2)*(mini?1.5:1),W=can.clientWidth,H=can.clientHeight
+ if(!W||!H)return
+ if(can.width!==Math.round(W*d)||can.height!==Math.round(H*d)){can.width=W*d;can.height=H*d}
+ const ctx=can.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H)
+ const U=[Math.cos(y),0,-Math.sin(y)],N=[Math.sin(y)*Math.cos(e),Math.sin(e),Math.cos(y)*Math.cos(e)],V=cross(N,U)
+ const S=(mini?Math.min(W,H)/3.35:Math.min(W/5.2,H/5.68))*z,O=[0,1.65,0]
+ function project(p){let a=sub(p,O),depth=dot(a,N),s=S*12/(12-depth);return [W/2+dot(a,U)*s,H*(mini?.5:.431)-dot(a,V)*s,depth]}
+ function path(ps,color,width=0){ctx.beginPath();ps.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}else{ctx.closePath();ctx.fillStyle=ctx.strokeStyle=color;ctx.fill();ctx.lineWidth=.62;ctx.stroke()}}
+ if(!mini){
+ points=[];targets=[]
+ for(let i=-12;i<=12;i++)for(let j=0;j<2;j++)path([-6,6].map(k=>project(j?[k,-.02,i/2]:[i/2,-.02,k])),'#8496c21a',.7)
+ }
+ let drawFaces=[]
+ for(let f of (m<0?base.concat(faces):faces)){
+ let i=f.idx;if(i>=0&&m>=0&&R[i].c!==m)continue
+ let normal=f.n,vis=dot(normal,sub(add(O,mul(N,12)),f.q[0]))
+ if(vis<=0)continue
+ let q=f.q.map(project),depth=q.reduce((s,p)=>s+p[2],0)/4
+ let focus=!mini&&(sel>=0||joint>=0),lit=!focus||sel===i||(joint>=0&&J[joint].ids.includes(i)),c=i<0?[32,43,60]:lit?cols[R[i].c]:[48,60,78]
+ let a=.55+.44*Math.min(1,vis/12)+.15*normal[1],b=lit&&i>=0?Math.max(0,a-.82)*260:0
+ let rgb=c.map(v=>Math.min(255,Math.round(v*a+b)))
+ drawFaces.push([depth,q,'rgb('+rgb+')',i])
+ }
+ drawFaces.sort((a,b)=>a[0]-b[0])
+ if(!mini&&m<0){for(let [,q,c,i] of drawFaces)if(i<0)path(q,c)
+ if(N[1]>.11){for(let j=-6;j<=6;j++)for(let k=0;k<2;k++)path([-1.72,1.72].map(t=>project(k?[j/4,.371,t]:[t,.371,j/4])),'#95bbd923',.65)
+ path([[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,t])=>project([x*1.72,.371,t*1.72])),'#68849b99',1)}}
+ ctx.lineCap='round';ctx.globalCompositeOperation='lighter'
+ R.forEach((r,i)=>{
+ if(m>=0&&m!==r.c)return
+ let a=project(r.a),b=project(r.b)
+ if(!mini)targets.push([a,b,i])
+ if(!mini&&((sel>=0&&sel!==i)||(joint>=0&&!J[joint].ids.includes(i))))return
+ for(let [h,o] of [[.22,'0a'],[.13,'1c'],[.079,'53']])path([a,b],glow[r.c]+o,Math.max(mini?3:1,S*h))
+ });ctx.globalCompositeOperation='source-over'
+ for(let [,q,c,i] of drawFaces)if(i>=0)path(q,c)
+ if(!mini)J.forEach((j,i)=>{
+ if(i!==joint&&(!marks||marks===1&&!j.multi))return
+ let [x,y]=project(j.x);points.push([x,y,i]);ctx.beginPath();ctx.arc(x,y,i===joint?12:9,0,Math.PI*2);ctx.fillStyle=i===joint?'white':'#0b1322';ctx.fill();ctx.strokeStyle=j.multi?'#70f8c8':'#c4d2e0';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=i===joint?'#111':'white';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(num(i),x,y+.6)
+ })
+}
+function draw(){render(canvas,mode,yaw,elev,zoom)}
+function thumbs(){views.forEach((v,i)=>render(v.querySelector('canvas'),i,...pose(i),1,true))}
+views.forEach((v,i)=>v.onclick=()=>setView(i))
+$('full').onclick=()=>setView(-1);$('reset').onclick=()=>{zoom=1;setView(-1)}
+$('spin').onclick=()=>{spin=!spin;sync()}
+;['pins','all'].forEach((v,i)=>$(v).onclick=()=>{mode=-1;sel=joint=-1;marks=marks===i+1?0:i+1;sync()})
+let pointers=new Map(),start
+const pinch=()=>Math.hypot(...sub(...pointers.values())),limit=v=>Math.max(.45,Math.min(4,v))
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY];pointers.set(e.pointerId,start);moved=pointers.size>1;spin=false;sync()}
+canvas.onpointermove=e=>{
+ const prev=pointers.get(e.pointerId);if(!prev)return
+ const cur=[e.clientX,e.clientY],delta=sub(cur,prev),dist=pointers.size===2?pinch():0;pointers.set(e.pointerId,cur)
+ if(dist)zoom=limit(zoom*pinch()/dist);else{yaw-=delta[0]*.009;elev+=delta[1]*.009}
+ if(Math.hypot(...sub(cur,start))>3)moved=true;draw()
+}
+canvas.onpointerup=e=>{
+ pointers.delete(e.pointerId);if(moved||pointers.size)return
+ let b=canvas.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top
+ joint=sel=-1
+ let best=15;for(let [u,v,i] of points){let h=Math.hypot(x-u,y-v);if(h<best){best=h;joint=i}}
+ if(joint<0){best=13;for(let [a,b,i] of targets){let u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v||1))),h=Math.hypot(a[0]+t*u-x,a[1]+t*v-y);if(h<best){best=h;sel=i}}}
+ sync()
+}
+canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+canvas.onwheel=e=>{e.preventDefault();zoom=limit(zoom*Math.exp(-e.deltaY*.001));draw()}
+let last=0;function frame(t){if(spin){yaw+=Math.min(50,t-last)*.00027;draw()}last=t;requestAnimationFrame(frame)}
+setView(-1);thumbs();new ResizeObserver(()=>{draw();thumbs()}).observe(canvas);requestAnimationFrame(frame)
+</script></html>
