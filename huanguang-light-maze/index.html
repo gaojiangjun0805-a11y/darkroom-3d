@@ -23,10 +23,11 @@ em{font-style:normal}#play{color:#82f1cf;border-color:#397460;background:#143631
 .playing .view b{font:600 24px system-ui;color:#99f1da}
 .playing footer span{display:none}
 @media(max-width:800px){header button{padding:7px;font-size:12px}header h1{font-size:16px}header .row{gap:6px}.logo{width:24px;margin-right:1px}.playing .world{height:65svh}.playing .view{min-height:66px}.view{padding:3px}}
+@media(max-width:800px){#optics{gap:4px}#optics button{font-size:11px;padding:5px 6px}.overlay{top:8px}#sub{font-size:10px}.bar button{font-size:11px}}
 </style>
 <header><div class="row"><svg class="logo" viewBox="0 0 32 32" stroke-width="3.7" fill="none"><path d="M2 25V9L16 2" stroke="#ffd34b"/><path d="M16 30L30 23V7" stroke="#508dff"/><path d="M3 9L16 16L30 8 M16 16V30" stroke="#ff5364"/></svg><h1>幻光迷阵</h1><small> / &nbsp; 六色灯阵</small></div><div class="row"><button id="play">进入比赛模式</button><button onclick="audit.showModal()">接角清单 ↗</button></div></header>
-<main><section class="world"><canvas id="scene"></canvas><div class="overlay row"><div><div id="title"></div><div id="sub"></div><div id="optics" hidden><button id="ortho">清晰数字</button><button id="real">方管透视</button><button id="mix">叠加六色</button></div></div><button id="reset">↺ 复位</button></div><div id="info"></div><div class="bar"><button id="full">六色总览</button><button id="answers">仅答案</button><button id="pins">答案接点</button><button id="all">全部接点</button><button id="spin">自转</button></div></section>
-<aside><div class="row"><h3>选择视角</h3><small id="desc">单色成像</small></div>
+<main><section class="world"><canvas id="scene"></canvas><div class="overlay row"><div><div id="title"></div><div id="sub"></div><div id="optics" hidden><button id="sceneOnly">灯阵显字</button><button id="block">遮挡检查</button><button id="ortho">纯数字</button><button id="mix">六色</button></div></div><button id="reset">↺ 复位</button></div><div id="info"></div><div class="bar"><button id="full">六色总览</button><button id="answers">仅答案</button><button id="pins">答案接点</button><button id="all">全部接点</button><button id="spin">自转</button></div></section>
+<aside><div class="row"><h3>选择视角</h3><small id="desc">灯阵显字</small></div>
 <button class="view" style="--c:#ffda58"><span><b>A<em>　黄 37</em></b>左 · 仰视 0.75 m</span><canvas></canvas></button>
 <button class="view" style="--c:#62adff"><span><b>B<em>　蓝 49</em></b>中 · 平视 1.65 m</span><canvas></canvas></button>
 <button class="view" style="--c:#ff6677"><span><b>C<em>　红 92</em></b>右 · 俯视 2.00 m</span><canvas></canvas></button>
@@ -43,27 +44,31 @@ const D={"rods":[{"a":[0.871687825913278,3.01535055803364,-1.17499589901078],"b"
 const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),sub=(a,b)=>add(a,mul(b,-1)),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>mul(a,1/Math.hypot(...a)),cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
 let yaw,elev,zoom=1,mode=-1,spin=false,marks=0,sel=-1,joint=-1,targets=[],points=[],moved=false
 function pose(c){return c<0?[.57,.41]:[(c-1)*Math.PI/4,Math.asin([-.9,0,.35][c]/12)]}
-let play=false,ortho=true,overlay=false,flashing=false,clock=0,atPose=true
+let play=false,contextView=true,occlusion=false,overlay=false,flashing=false,clock=0,atPose=true
 $('play').onclick=()=>{
  play=!play
  if((location.protocol==='https:'||location.protocol==='http:')&&play!==(location.hash==='#play'))history.replaceState(null,'',location.pathname+location.search+(play?'#play':''))
  document.body.classList.toggle('playing',play)
  $('play').textContent=play?'退出比赛模式':'进入比赛模式'
- $('desc').textContent=play?'六色观察':'单色成像'
+ $('desc').textContent=play?'六色观察':'灯阵显字'
  zoom=1;flashing=play;setView(-1);if(!play)thumbs()
 }
 const pace=R.map((r,i)=>.60+.55*((i*41)%101)/101)
 const power=i=>!flashing?1:.065+.935*Math.pow(.5+.5*Math.cos(clock*pace[i]*2*Math.PI+i*2.39996),1.45)
 function sync(){
  const single=mode>=0
+ if(!play&&/^https?:$/.test(location.protocol)){
+  const anchor=single?'#'+'ABC'[mode]:''
+  if(location.hash!==anchor)history.replaceState(null,'',location.pathname+location.search+anchor)
+ }
  views.forEach((v,i)=>v.classList.toggle('on',mode===i))
  $('optics').hidden=!single||play
- for(let [id,on] of [['full',mode===-1],['answers',mode===-2],['pins',marks===1],['all',marks===2],['spin',spin],['ortho',ortho],['real',!ortho],['mix',overlay],['flash',flashing]])$(id).classList.toggle('on',on)
- $('mix').textContent=overlay?'恢复单色':'叠加六色'
+ for(let [id,on] of [['full',mode===-1],['answers',mode===-2],['pins',marks===1],['all',marks===2],['spin',spin],['sceneOnly',contextView&&!occlusion&&!overlay],['block',contextView&&occlusion&&!overlay],['ortho',!contextView&&!overlay],['mix',overlay],['flash',flashing]])$(id).classList.toggle('on',on)
+ $('mix').textContent=overlay?'恢复显字':'六色'
  $('flash').textContent=flashing?'Ⅱ 停止闪烁':'✦ 开启闪烁'
  $('flash').setAttribute('aria-pressed',flashing)
  $('title').textContent=single?names[mode]+(atPose?'':' · 自由旋转'):mode===-2?'三色答案 · 29 段':'六色灯阵 · 119 段'
- $('sub').textContent=(single?(overlay?'六色同视角':ortho?'单色成像':'方管透视 · 其余颜色隐藏'):(mode===-2?'隐藏全部干扰管':'黄蓝红答案 · 青紫绿干扰'))+(flashing?'　逐管闪烁':'　常亮')
+ $('sub').textContent=(single?(overlay?'六色同视角':!contextView?'仅显示数字笔画':occlusion?'模拟不透明灯管遮挡':'完整灯阵 · 淡化遮挡'):(mode===-2?'隐藏全部干扰管':'黄蓝红答案 · 青紫绿干扰'))+(flashing?'　逐管闪烁':'　常亮')
  if(play){
   $('title').textContent=single?'观察位 '+ 'ABC'[mode]:'六色总览'
   $('sub').textContent=flashing?'比赛模式 · 逐管闪烁':'比赛模式 · 六色常亮'
@@ -75,10 +80,19 @@ function snap(){
  [yaw,elev]=pose(mode);
  marks=0;sel=joint=-1;spin=false;atPose=true;sync()
 }
-function setView(c){mode=c;ortho=true;overlay=false;if(c>=0){overlay=play;if(!play)flashing=false;zoom=1}snap()}
-$('real').onclick=()=>{ortho=false;snap()}
-$('ortho').onclick=()=>{ortho=true;snap()}
-$('mix').onclick=()=>{overlay=!overlay;sel=joint=-1;sync()}
+function setView(c){
+ mode=c;contextView=true;occlusion=false;overlay=play&&c>=0
+ if(c>=0){if(!play)flashing=false;zoom=1}
+ snap()
+}
+function showAnswer(style){
+ contextView=style!=='isolated';occlusion=style==='blocked';overlay=style==='mixed'
+ flashing=false;zoom=1;snap()
+}
+$('sceneOnly').onclick=()=>showAnswer('lit')
+$('block').onclick=()=>showAnswer('blocked')
+$('ortho').onclick=()=>showAnswer('isolated')
+$('mix').onclick=()=>showAnswer(overlay?'lit':'mixed')
 $('flash').onclick=()=>{flashing=!flashing;marks=0;sel=joint=-1;sync()}
 $('answers').onclick=()=>setView(-2)
 function angleText(j){const a={};j.pairs.forEach(v=>a[v[2]]=(a[v[2]]||0)+1);return Object.entries(a).map(([k,v])=>k+'°'+(v>1?'×'+v:'')).join(' · ')}
@@ -101,18 +115,21 @@ function render(can,m,y,e,z,mini=false){
  if(can.width!==Math.round(W*d)||can.height!==Math.round(H*d)){can.width=W*d;can.height=H*d}
  const ctx=can.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H)
  const U=[Math.cos(y),0,-Math.sin(y)],N=[Math.sin(y)*Math.cos(e),Math.sin(e),Math.cos(y)*Math.cos(e)],V=cross(N,U)
- const flat=m>=0&&(mini||ortho),mixed=!mini&&overlay&&m>=0,clean=m>=0&&!mixed
- const visible=i=>m===-1||mixed||(m===-2?R[i].c<3:R[i].c===m)
- const S=(mini?Math.min(W,H)/3.03:clean?Math.min(W/3.72,H/3.9):mixed?Math.min(W/4.95,H/4.65):Math.min(W/5.7,H/6.06))*z,O=[0,1.65,0]
- function project(p){let a=sub(p,O),depth=dot(a,N),s=S*12/(12-depth);return [W/2+dot(a,U)*s,H*(mini?.5:m>=0?.51:.431)-dot(a,V)*s,depth]}
+ const mixed=!mini&&overlay&&m>=0,inScene=!mini&&contextView&&m>=0&&!mixed
+ const isolated=m>=0&&!mixed&&!inScene
+ const visible=i=>m===-1||mixed||inScene||(m===-2?R[i].c<3:R[i].c===m)
+ const powered=i=>!inScene||R[i].c===m
+ const withBase=m<0||inScene||(mixed&&!play)
+ const S=(mini?Math.min(W,H)/3.03:isolated?Math.min(W/3.72,H/3.9):inScene||mixed&&!play?Math.min(W/5.62,H/5.28):mixed?Math.min(W/4.95,H/4.65):Math.min(W/5.7,H/6.06))*z,O=[0,1.65,0]
+ function project(p){let a=sub(p,O),depth=dot(a,N),s=S*12/(12-depth);return [W/2+dot(a,U)*s,H*(mini?.5:m>=0?(withBase?.49:.51):.431)-dot(a,V)*s,depth]}
  function path(ps,color,width=0){ctx.beginPath();ps.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}else{ctx.closePath();ctx.fillStyle=ctx.strokeStyle=color;ctx.fill();ctx.lineWidth=.62;ctx.stroke()}}
  if(!mini){
  points=[];targets=[]
  if(m<0)for(let i=-12;i<=12;i++)for(let j=0;j<2;j++)path([-6,6].map(k=>project(j?[k,-.02,i/2]:[i/2,-.02,k])),'#8496c21a',.7)
  }
- const levels=R.map((r,i)=>mini?1:power(i))
+ const levels=R.map((r,i)=>mini?1:powered(i)?power(i):0)
  // Draw a single continuous pass per pen width from projected 3D centerlines.
- if(flat&&clean&&(mini||atPose)){
+ if(isolated&&(mini||atPose)){
   const lines=[]
   R.forEach((r,i)=>{
    if(!visible(i))return
@@ -132,30 +149,44 @@ function render(can,m,y,e,z,mini=false){
   ctx.globalAlpha=1;return
  }
  let drawFaces=[]
- for(let f of (m<0?base.concat(faces):faces)){
+ for(let f of (withBase?base.concat(faces):faces)){
  let i=f.idx;if(i>=0&&!visible(i))continue
  let normal=f.n,vis=dot(normal,sub(add(O,mul(N,12)),f.q[0]))
  if(vis<=0)continue
  let q=f.q.map(project),depth=q.reduce((s,p)=>s+p[2],0)/4
- let focus=!mini&&(sel>=0||joint>=0),lit=!focus||sel===i||(joint>=0&&J[joint].ids.includes(i)),c=i<0?[32,43,60]:lit?cols[R[i].c]:[48,60,78]
+ let focus=!mini&&!inScene&&(sel>=0||joint>=0)
+ let unlit=i>=0&&!powered(i),lit=!unlit&&(!focus||sel===i||(joint>=0&&J[joint].ids.includes(i)))
+ let c=i<0?[32,43,60]:lit?cols[R[i].c]:unlit&&i===sel?[139,154,170]:[58,72,91]
  let a=.55+.44*Math.min(1,vis/12)+.15*normal[1],b=lit&&i>=0?Math.max(0,a-.82)*260:0
- let rgb=c.map(v=>Math.min(255,Math.round((v*a+b)*(i<0?1:levels[i]))))
+ let rgb=c.map(v=>Math.min(255,Math.round((v*a+b)*(i<0||unlit?1:levels[i]))))
  drawFaces.push([depth,q,'rgb('+rgb+')',i])
  }
  drawFaces.sort((a,b)=>a[0]-b[0])
- if(!mini&&m<0){for(let [,q,c,i] of drawFaces)if(i<0)path(q,c)
+ if(!mini&&withBase){for(let [,q,c,i] of drawFaces)if(i<0)path(q,c)
  if(N[1]>.11){for(let j=-6;j<=6;j++)for(let k=0;k<2;k++)path([-1.92,1.92].map(t=>project(k?[j/4,.371,t]:[t,.371,j/4])),'#95bbd923',.65)
  path([[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,t])=>project([x*1.92,.371,t*1.92])),'#68849b99',1)}}
+ // Keep the original 3D projected faces. Reduce foreground occlusion only in the reveal mode.
+ const reveal=inScene&&!occlusion
+ if(reveal)for(let [,q,c,i] of drawFaces)if(i>=0&&!powered(i))path(q,c)
  ctx.lineCap='round';ctx.globalCompositeOperation='lighter'
  R.forEach((r,i)=>{
  if(!visible(i))return
  let a=project(r.a),b=project(r.b)
  if(!mini)targets.push([a,b,i])
- if(!mini&&((sel>=0&&sel!==i)||(joint>=0&&!J[joint].ids.includes(i))))return
+ if(!powered(i)||(!mini&&!inScene&&((sel>=0&&sel!==i)||(joint>=0&&!J[joint].ids.includes(i)))))return
  ctx.globalAlpha=levels[i]
  for(let [h,o] of [[.22,'0a'],[.13,'1c'],[.079,'53']])path([a,b],glow[r.c]+o,Math.max(mini?3:1,S*h))
  });ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
- for(let [,q,c,i] of drawFaces)if(i>=0)path(q,c)
+ for(let [,q,c,i] of drawFaces)if(i>=0&&(!reveal||powered(i)))path(q,c)
+ if(reveal){
+  ctx.globalCompositeOperation='lighter'
+  for(const [a,b,i] of targets)if(powered(i)){
+   ctx.globalAlpha=levels[i]
+   path([a,b],glow[m]+'44',Math.max(1.5,S*.074))
+   path([a,b],'#ffffff32',Math.max(1,S*.033))
+  }
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
+ }
  if(!mini)J.forEach((j,i)=>{
  if(i!==joint&&(!marks||marks===1&&!j.ids.some(id=>id<29)))return
  let [x,y]=project(j.x);points.push([x,y,i]);ctx.beginPath();ctx.arc(x,y,i===joint?12:9,0,Math.PI*2);ctx.fillStyle=i===joint?'white':'#0b1322';ctx.fill();ctx.strokeStyle=j.multi?'#70f8c8':'#c4d2e0';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=i===joint?'#111':'white';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(num(i),x,y+.6)
@@ -196,8 +227,10 @@ let last=0;function frame(t){
  requestAnimationFrame(frame)
 }
 function applyRoute(){
- const active=location.hash==='#play'
+ const hash=location.hash,active=hash==='#play'
  if(play!==active)$('play').click()
+ if(/^#[ABC]$/i.test(hash))setView('ABC'.indexOf(hash[1].toUpperCase()))
+ else if(!active)setView(-1)
 }
 setView(-1);applyRoute();window.addEventListener('hashchange',applyRoute);thumbs();new ResizeObserver(()=>{draw();thumbs()}).observe(canvas);requestAnimationFrame(frame)
 </script></html>
