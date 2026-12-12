@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e15">
+<meta name="robots" content="noindex,nofollow">
+<title>幻光迷阵 · 视角演示</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#090e15}
+body{height:100dvh;display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse at 49% 43%,#1c2a3c,#101925 54%,#080d14 93%);font:15px system-ui,"Microsoft YaHei",sans-serif}
+canvas{display:block;flex:1 1 0;width:100%;min-height:0;touch-action:none;user-select:none}
+nav{display:flex;gap:6px;padding:6px;background:#101720ee;border:1px solid #354355;border-radius:16px;box-shadow:0 12px 38px #0004;margin:0 auto max(4dvh,env(safe-area-inset-bottom),16px)}
+button{display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;background:none;border:1px solid transparent;padding:13px clamp(13px,3.2vw,38px);border-radius:11px;color:#c8d5e5;font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation;transition:background .2s,color .2s,border-color .2s}
+button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--light);box-shadow:0 0 10px var(--light)}
+button:hover{background:#223042}
+button:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+button[aria-pressed=true]{border-color:var(--light);background:var(--tint);color:var(--light)}
+@media(max-height:500px){nav{margin-bottom:8px;padding:4px}button{padding:8px 26px;font-size:13px}}
+@media(max-width:365px){nav{gap:3px}button{padding:11px 12px;font-size:13px;gap:7px}}
+
+</style>
+</head>
+<body>
+<canvas aria-label="六色三维灯阵"></canvas>
+<nav aria-label="选择视角"><button aria-pressed="false" style="--light:#ffda58;--tint:#ffda5816">视角 A</button><button aria-pressed="false" style="--light:#62adff;--tint:#62adff16">视角 B</button><button aria-pressed="false" style="--light:#ff6677;--tint:#ff667716">视角 C</button></nav>
+<script>
+(()=>{
+'use strict'
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const nodes=[[1.422720680769073,1.6644342209769718,1.67214817067273],[1.4205892043560386,2.9139688223249163,1.7061883945635103],[0.23300613261594902,2.9013224825034807,2.096042877422812],[0.24895158705125686,1.6514499795588242,2.1040721280547663],[0.28448117344696155,1.6438765762997187,0.8546001227446733],[1.533864680364554,1.6273971160832381,0.8902270792982627],[1.515174964655494,0.3799999999999999,0.9686562149172118],[0.2672382044837425,0.40297418703750165,1.036671134912741],[0.21918287315414386,1.015455455929231,-0.05193227330697411],[1.4632912759455503,1.135987603915591,-0.03903718099984133],[1.365420563732577,2.0563000878043756,0.8011688982981966],[0.14051975124138688,2.1402744196685344,0.5665067770549275],[0.3647111179882106,3.0256819312805145,-0.2868933456643462],[-0.20564410317958193,2.993897022678408,0.8249450604324186],[-0.2048103484476818,1.7443956293365286,0.7896523857002878],[-0.15902233662852125,1.7091571609501537,2.0383163550368866],[-0.20644622299594026,0.4605063744788218,2.00481727376091],[-1.1320520897953377,0.5181460322050944,1.1667054380231399],[-0.11846268139389327,1.2069882072137303,1.4129430653382653],[0.5751209070575217,0.4358114890319944,0.7152839256681068],[-0.3407661488454147,0.3799999999999999,-0.13355998137339592],[-0.41692698040333204,1.627677645772507,-0.13341864496606803],[-1.6644652506234867,1.551523206460557,-0.11474337497641088],[-1.7407905863870927,2.7991415217161997,-0.12583312516492803],[-1.7078670243744358,2.790048909318374,-1.375366383411455],[-0.635342217037124,2.148873067603651,-1.342441048979158],[-0.30602151737302347,2.6432653336261764,-2.442270201197747],[0.28127051308039597,1.9813858092185401,-1.5593752096297684],[1.1723655682638197,2.85575046426529,-1.4966372415990028],[1.0802182757347145,2.8602147513203264,-0.25004631165420144],[1.5382412902148699,1.6977736051666428,-0.21202658078428407],[1.652445240580271,1.7020597746952904,-1.4567912519055806],[0.40989952981020045,1.6277250702072015,-1.571047579325855],[0.48277068862352135,0.3799999999999999,-1.5517617454149626],[0.5422112856593255,0.4027674533626089,-0.3033834139419233],[0.29153495916871325,1.6273299362841571,-0.31378075774623077],[-0.07761103208223508,1.5618879526918215,0.8786740983916673],[1.015232606209849,1.746223317663958,0.3005622965184375],[1.5982252166873847,1.757493893920911,1.4062261650786],[1.6213053715242944,0.507707119497856,1.4067961913274376],[1.670956554287282,0.5080543679516221,0.15778272483928651],[2.0058283710453093,1.7122863360969636,0.17142945477636704],[1.8298532636898863,1.7472026166796717,1.4084879072924628],[1.730083034515444,2.9922375783608492,1.3591538869613622],[0.4906873514922378,2.8981684776438787,1.491627828526263],[0.35591061862511614,2.9242218162063764,0.24918810933365282],[0.5264595220454754,1.6867093096545387,0.20473737626993913],[0.23073535905169526,1.6895783792391144,-1.0097744548216094],[-0.0014389108505219587,2.4455642657829797,-0.04174529836925444],[-0.8835284111188839,1.65738478048518,0.36222402283225313],[-0.4105270908162744,1.7201816170096027,1.517570857473052],[-0.5637137945969148,2.960750684829293,1.5128568619482585],[-1.7967775120262512,2.8079709556085484,1.3760642338625984],[-1.6594968635825313,2.812419088975079,0.13363345604339716],[-1.4628808514536455,1.57810038790067,0.15093917626873632],[-1.2962921448492515,1.6219948287745407,1.3890108546832958],[-1.157342981258214,0.3799999999999999,1.4143480848920302],[-0.40018612387912533,0.4444600781471275,0.4218470059761988],[-1.0520546024179547,1.418725968848709,-0.012173109805231229],[-1.2726693909105522,1.7932225745599972,1.1598257841401043],[-0.9960163981593746,2.968521432380604,0.8363513393884453],[-1.7953865373361388,2.1021669614040785,0.42049401865030406],[-0.5921538259376717,2.3680105013751906,0.21059343628731764],[-0.9167553249691073,3.0516970499025167,-0.78424653586365],[0.25056692737925185,2.9671446537549286,-1.2232336102497365],[0.5102120375376868,2.096167797589891,-0.36504730600357704],[1.164271882104269,1.4538460665146336,-1.21482875644482],[0.3375383627287081,0.5189329087729786,-1.144479091041026],[-0.5703023072569684,1.3406334452354598,-0.8932151933214596],[0.25007600364661814,2.278218341966901,-0.9952641444188174],[-0.5399959027319357,1.70604774194383,-1.7768696633480254],[-1.424104583264908,1.719893401900225,-0.8933199258082428],[-1.0431427875124235,0.5981351462777134,-0.49453862469222687],[-1.3271392659204775,1.0909099093364625,-1.6076509429890902],[-1.6689698689757293,2.155640598772829,-1.0490809851617453],[-0.474806948525598,2.388620724171969,-0.7623839663578953],[-0.14024987900309666,2.118006627563065,-1.9359850817071707],[-0.05325874948769693,0.9085791138393814,-1.632311519417358],[0.09394822840499825,1.2208223952495791,-0.4309230564821212],[1.1140378120470247,1.8797284189664762,-0.7271663572580631],[1.8100437712012403,0.8460051560346972,-0.6297398696096996]]
+const palette=[1,1,1,4,1,1,1,3,5,5,3,4,4,1,5,1,3,4,5,3,0,3,0,0,5,4,5,3,2,2,2,4,2,2,2,4,3,5,5,2,2,2,3,4,2,2,4,3,5,5,0,3,4,0,0,0,3,5,4,4,3,5,4,3,5,5,3,4,3,5,4,5,3,4,4,3,5,5,4,3]
+const R=palette.map((c,i)=>({a:nodes[i],b:nodes[i+1],c}))
+const J=[90,90,90,90,90,90,90,90,90,90,90,45,90,90,90,90,45,90,90,90,90,90,90,90,90,45,90,90,90,90,90,90,90,90,90,45,90,90,90,90,90,90,90,90,90,90,45,90,90,90,90,90,90,90,90,90,90,90,90,45,45,90,90,90,90,90,90,90,45,90,90,45,90,90,90,90,90,90,90].map((a,i)=>({x:nodes[i+1],ids:[i,i+1],pairs:[[i,i+1,a]]}))
+const D={width:.06}
+const cols=[[255,198,18],[34,134,255],[255,42,67],[0,210,214],[167,79,255],[55,222,97]],glow=['#ffc228','#3689ff','#ff3645','#17e9ef','#b869ff','#46f879']
+const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),sub=(a,b)=>add(a,mul(b,-1)),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>mul(a,1/Math.hypot(...a)),cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
+
+const config={hz:1,jitter:30,duty:55,fade:100,low:6}
+const clip=(n,min,max)=>Math.max(min,Math.min(n,max))
+const lights=Array.from({length:R.length},()=>({phase:Math.random(),variation:2*Math.random()-1}))
+const rate=f=>Math.min(2.5,config.hz*(1+config.jitter*f*.01))
+const rampDuration=hz=>Math.min(config.fade,10*Math.min(config.duty,100-config.duty)/hz)
+function pulse(p,hz){
+ const duty=config.duty*.01,w=rampDuration(hz)*hz/1000
+ if(!w)return p<duty?1:0
+ const x=(p+w/2)%1
+ const v=clip(Math.min(x/w,1+(duty-x)/w),0,1)
+ return v*v*(3-2*v)
+}
+function power(i){
+ const {phase,variation}=lights[i]
+ const floor=config.low/100
+ return floor+(1-floor)*pulse(phase,rate(variation))
+}
+function advanceLights(dt){
+ for(const l of lights){
+  let remaining=Math.min(2,dt)
+  while(remaining>0){
+   const speed=rate(l.variation),duration=(1-l.phase)/speed
+   if(duration>remaining){l.phase+=remaining*speed;break}
+   remaining-=duration;l.phase=0;l.variation=2*Math.random()-1
+  }
+ }
+}
+
+function mesh(a,b,r,idx){
+ const w=unit(sub(b,a)),u=mul(unit(cross(w,Math.abs(w[1])>.99?[0,0,1]:[0,1,0])),r),v=cross(w,u),parts=[],n=idx<0?1:Math.ceil(Math.hypot(...sub(a,b))/.19)
+ let prev
+ for(let k=0;k<=n;k++){
+ let p=add(a,mul(sub(b,a),k/n)),ring=[add(u,v),sub(v,u),mul(add(u,v),-1),sub(u,v)].map(d=>add(p,d))
+ if(k)for(let j=0;j<4;j++){let h=(j+1)%4;parts.push([[prev[j],prev[h],ring[h],ring[j]],[v,mul(u,-1),mul(v,-1),u][j]])}
+ if(k===0||k===n)parts.push([ring,k?w:mul(w,-1)])
+ prev=ring
+ }return parts.map(([q,t])=>({q,n:unit(t),idx}))
+}
+
+const reach=j=>j.pairs[0][2]===45?.133:.094
+function elbow(j,index){
+ const [i,k]=j.ids,x=j.x,arms=[unit(sub(R[i].a,x)),unit(sub(R[k].b,x))]
+ const bendNormal=unit(cross(...arms)),radius=.037,end=reach(j)
+ const out=[]
+ for(let h=0;h<2;h++){
+  const axis=arms[h],other=arms[1-h],across=unit(sub(other,mul(axis,dot(other,axis))))
+  const miter=Math.sqrt((1+dot(axis,other))/(1-dot(axis,other)))
+  const ring=(distance,width,cut=false)=>[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>
+   add(x,add(mul(axis,cut?a*width*miter:distance),add(mul(across,a*width),mul(bendNormal,b*width)))))
+  const directions=[bendNormal,mul(across,-1),mul(bendNormal,-1),across]
+  const addStrip=(a,b,metal)=>{
+   for(let s=0;s<4;s++){
+    const t=(s+1)%4
+    out.push({idx:j.ids[h],q:[a[s],a[t],b[t],b[s]],n:directions[s],join:index,metal})
+   }
+  }
+  const start=ring(0,radius,true),lip=ring(end-.012,radius),rim=ring(end-.009,.039),finish=ring(end,.039)
+  addStrip(start,lip,false)
+  addStrip(lip,rim,true)
+  addStrip(rim,finish,true)
+  out.push({idx:j.ids[h],q:finish,n:axis,join:index,metal:true})
+ }
+ return out
+}
+function buildAssembly(){
+ const tubes=R.flatMap((r,i)=>{
+  const v=unit(sub(r.b,r.a))
+  const a=i?add(r.a,mul(v,reach(J[i-1])-.002)):r.a
+  const b=i<J.length?sub(r.b,mul(v,reach(J[i])-.002)):r.b
+  return mesh(a,b,D.width/2,i)
+ })
+ return tubes.concat(J.flatMap(elbow))
+}
+
+const faces=buildAssembly()
+const base=mesh([0,0,0],[0,.38,0],1.92,-1)
+const O=[0,1.65,0]
+let yaw=.57,elev=.41,zoom=1,blend=0
+let W,H,S,center,U,N,V,camera,projected,lines,plinth
+function project(p){
+ const a=sub(p,O),depth=dot(a,N),s=S*12/(12-depth)
+ return [W/2+dot(a,U)*s,H*center-dot(a,V)*s,depth]
+}
+function path(ps,color,width=0){
+ ctx.beginPath()
+ for(let i=0;i<ps.length;i++)ctx.lineTo(ps[i][0],ps[i][1])
+ if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+ else{ctx.closePath();ctx.fillStyle=ctx.strokeStyle=color;ctx.fill();ctx.lineWidth=.46;ctx.stroke()}
+}
+function prepare(f){
+ const i=f.idx,vis=dot(f.n,sub(camera,f.q[0]))
+ if(vis<=0)return null
+ const q=f.q.map(project),depth=(q[0][2]+q[1][2]+q[2][2]+q[3][2])*.25
+ const shade=.55+.44*Math.min(1,vis/12)+.15*f.n[1]
+ if(i<0)return {q,depth,rgb:'rgb('+[32,43,60].map(v=>Math.round(v*shade))+')'}
+ const ambient=135+clip(.52*vis/12+.31*f.n[1]+.12*f.n[0]+.12,0,1)*69+depth*8
+ const sleeve=f.join!==undefined
+ const off=[ambient-3,ambient,ambient+6].map(v=>v*(f.metal?.55:sleeve?1.09:1))
+ const on=cols[R[i].c].map(v=>sleeve?(f.metal?.73*v+24:.88*v+34):Math.min(255,v*shade+Math.max(0,shade-.82)*260))
+ return {q,depth,off,on,i}
+}
+function updateProjection(){
+ W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight)
+ const d=Math.min(window.devicePixelRatio||1,2)
+ if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){
+  canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
+ }
+ ctx.setTransform(d,0,0,d,0,0)
+ U=[Math.cos(yaw),0,-Math.sin(yaw)]
+ N=[Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev)]
+ V=cross(N,U);camera=add(O,mul(N,12))
+ const s0=Math.min(W/5.9,H/5.2),s1=Math.min(W/5.65,H/4.7)
+ S=zoom*(s0+(s1-s0)*blend)
+ center=.447+.044*blend
+ const order=(a,b)=>a.depth-b.depth
+ plinth=base.map(prepare).filter(Boolean).sort(order)
+ projected=faces.map(prepare).filter(Boolean).sort(order)
+ lines=R.map(r=>[project(r.a),project(r.b)])
+}
+function background(){
+ ctx.clearRect(0,0,W,H)
+ if(N[1]>.06){
+  ctx.globalAlpha=Math.min(1,(N[1]-.06)*5)
+  const fade=ctx.createRadialGradient(W*.5,H*.62,0,W*.5,H*.62,S*4.5)
+  fade.addColorStop(0,'#94afd63b');fade.addColorStop(.63,'#94afd61b');fade.addColorStop(1,'#94afd600')
+  for(let i=-12;i<=12;i++)for(let j=0;j<2;j++)
+   path([-6,6].map(k=>project(j?[k,-.02,i/2]:[i/2,-.02,k])),fade,.72)
+  ctx.globalAlpha=1
+ }
+ for(const f of plinth)path(f.q,f.rgb)
+ if(camera[1]>.38){
+  const alpha=clip((camera[1]-.38)/3,0,1)
+  ctx.globalAlpha=alpha
+  for(let j=-7;j<=7;j++)for(let k=0;k<2;k++)path([-1.92,1.92].map(t=>project(k?[j/4,.381,t]:[t,.381,j/4])),'#95bbd923',.65)
+  path([[-1,-1],[-1,1],[1,1],[1,-1],[-1,-1]].map(([x,t])=>project([x*1.92,.381,t*1.92])),'#68849b99',1)
+  ctx.globalAlpha=1
+ }
+}
+function overview(){
+ const levels=R.map((_,i)=>power(i))
+ ctx.lineCap='round';ctx.globalCompositeOperation='lighter'
+ for(let i=0;i<R.length;i++){
+  ctx.globalAlpha=levels[i]
+  for(const [width,opacity] of [[.22,'0a'],[.13,'1c'],[.079,'53']])
+   path(lines[i],glow[R[i].c]+opacity,Math.max(1,S*width))
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
+ for(const f of projected){
+  const v=levels[f.i],off=f.off,on=f.on
+  const r=Math.round(off[0]+(on[0]-off[0])*v),g=Math.round(off[1]+(on[1]-off[1])*v),b=Math.round(off[2]+(on[2]-off[2])*v)
+  path(f.q,'rgb('+r+','+g+','+b+')')
+ }
+}
+const fxLayer=document.createElement('canvas'),fx=fxLayer.getContext('2d')
+function setFX(w,h){
+ if(fxLayer.width!==w||fxLayer.height!==h){fxLayer.width=w;fxLayer.height=h}
+ fx.setTransform(1,0,0,1,0,0);fx.clearRect(0,0,w,h)
+}
+const blurLayer=document.createElement('canvas'),blurCtx=blurLayer.getContext('2d')
+function lightingPass(ctx,W,H,S,passes){
+ const w=fxLayer.width,h=fxLayer.height
+ if(blurLayer.width!==w||blurLayer.height!==h){blurLayer.width=w;blurLayer.height=h}
+ blurCtx.clearRect(0,0,w,h)
+ blurCtx.globalCompositeOperation='lighter'
+ for(const [radius,amount] of passes){
+  const blur=Math.max(.8,S*radius*w/W)
+  if('filter' in blurCtx){
+   blurCtx.filter='blur('+blur+'px)';blurCtx.globalAlpha=amount
+   blurCtx.drawImage(fxLayer,0,0)
+  }else{
+   blurCtx.globalAlpha=.68*amount/12
+   for(let j=0;j<12;j++){
+    const r=blur*Math.sqrt((j+.5)/6)
+    blurCtx.drawImage(fxLayer,Math.cos(j*2.4)*r,Math.sin(j*2.4)*r)
+   }
+  }
+ }
+ ctx.drawImage(blurLayer,0,0,W,H)
+}
+const surface=document.createElement('canvas'),paint=surface.getContext('2d')
+let depthMap,litMap,pixels,glowPixels
+function startSurface(w,h){
+ if(!pixels||w!==surface.width||h!==surface.height){
+  surface.width=w;surface.height=h
+  depthMap=new Float32Array(w*h)
+  litMap=new Uint8ClampedArray(w*h)
+  pixels=paint.createImageData(w,h)
+ }else{
+  depthMap.fill(0);litMap.fill(0);pixels.data.fill(0)
+ }
+}
+function surfaceFace(q,rgb,power,scaleX,scaleY){
+ const W=surface.width,H=surface.height,rgba=pixels.data
+ let y0=H,y1=0
+ for(const p of q){
+  p[0]*=scaleX;p[1]*=scaleY;p[2]=1/(12-p[2])
+  y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])
+ }
+ const end=Math.min(H,Math.ceil(y1-.5))
+ for(let row=Math.max(0,Math.ceil(y0-.5));row<end;row++){
+  const y=row+.5
+  let left=Infinity,right=-Infinity,nearL=0,nearR=0
+  for(let j=0;j<4;j++){
+   const a=q[j],b=q[(j+1)%4]
+   if((a[1]>y)===(b[1]>y))continue
+   const k=(y-a[1])/(b[1]-a[1]),x=a[0]+(b[0]-a[0])*k,z=a[2]+(b[2]-a[2])*k
+   if(x<left){left=x;nearL=z}
+   if(x>right){right=x;nearR=z}
+  }
+  if(right<=left)continue
+  const x0=Math.max(0,Math.ceil(left-.5)),x1=Math.min(W,Math.ceil(right-.5))
+  const dz=(nearR-nearL)/(right-left)
+  let z=nearL+(x0+.5-left)*dz
+  for(let x=x0,index=row*W+x0;x<x1;x++,index++,z+=dz){
+   if(z<=depthMap[index])continue
+   depthMap[index]=z;litMap[index]=power
+   const j=index*4
+   rgba[j]=rgb[0];rgba[j+1]=rgb[1];rgba[j+2]=rgb[2];rgba[j+3]=255
+  }
+ }
+}
+function finishSurface(ctx,W,H,S,m){
+ paint.putImageData(pixels,0,0)
+ // A hidden lamp contributes no pixels to the bloom source. Paint the
+ // opaque foreground over the bloom, including unlit elbows and collars.
+ {
+  const w=Math.ceil(W*.42),h=Math.ceil(H*.42)
+  setFX(w,h)
+  if(!glowPixels||w!==glowPixels.width||h!==glowPixels.height)glowPixels=fx.createImageData(w,h)
+  const data=glowPixels.data,[r,g,b]=cols[m],s=surface.width,dx=s/w,dy=surface.height/h
+  for(let y=0,out=0;y<h;y++){
+   const a=Math.floor((y+.25)*dy)*s,b2=Math.floor((y+.75)*dy)*s
+   for(let x=0;x<w;x++){
+    const x0=Math.floor((x+.25)*dx),x1=Math.floor((x+.75)*dx)
+    const strength=(litMap[a+x0]+litMap[a+x1]+litMap[b2+x0]+litMap[b2+x1])*.25
+    data[out++]=r;data[out++]=g;data[out++]=b;data[out++]=strength
+   }
+  }
+  fx.putImageData(glowPixels,0,0)
+  ctx.save();ctx.globalCompositeOperation='screen'
+  lightingPass(ctx,W,H,S,[[.042,.46],[.14,.3]])
+  ctx.restore()
+ }
+ ctx.drawImage(surface,0,0,W,H)
+}
+
+const buttons=Array.from(document.querySelectorAll('button'))
+let active=-1,flight=null
+function draw(){
+ background()
+ if(active<0){overview();return}
+ const resolution=Math.max(1,Math.min(2,Math.sqrt(3000000/(W*H))))
+ startSurface(Math.round(W*resolution),Math.round(H*resolution))
+ for(const f of projected){
+  const lit=R[f.i].c===active
+  const color=lit?f.on:f.off
+  const rgb=[Math.round(color[0]),Math.round(color[1]),Math.round(color[2])]
+  surfaceFace(f.q.map(p=>p.slice()),rgb,lit?255:0,surface.width/W,surface.height/H)
+ }
+ finishSurface(ctx,W,H,S,active)
+}
+function choose(i){
+ if(i===active)return
+ active=i
+ buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
+ const targetYaw=(i-1)*Math.PI/2,targetElev=Math.asin([-.9,0,.35][i]/12)
+ const dy=targetYaw-yaw,de=targetElev-elev
+ // Show the selected lamps before moving, even when changing mid-flight.
+ draw()
+ flight={start:performance.now()+260,yaw,elev,blend,dy,de,targetYaw,targetElev,
+         duration:Math.min(1850,915+Math.hypot(dy,de)*328)}
+}
+buttons.forEach((button,i)=>button.onclick=()=>choose(i))
+function animate(t,dt){
+ if(active<0){advanceLights(dt);draw();return}
+ const f=flight
+ if(!f||t<f.start)return
+ const p=clip((t-f.start)/f.duration,0,1),smooth=p*p*(3-2*p)
+ yaw=f.yaw+smooth*f.dy;elev=f.elev+smooth*f.de
+ blend=f.blend+(1-f.blend)*smooth
+ if(p===1){yaw=f.targetYaw;elev=f.targetElev;flight=null}
+ updateProjection();draw()
+}
+
+let prev=0
+function tick(t){
+ if(t-prev>=16){
+  const dt=Math.min(.25,(t-prev)*.001)
+  prev=t
+  animate(t,dt)
+ }
+ requestAnimationFrame(tick)
+}
+function resize(){updateProjection();draw()}
+new ResizeObserver(resize).observe(canvas)
+window.addEventListener('resize',resize)
+resize()
+requestAnimationFrame(tick)
+})()
+</script>
+</body>
+</html>
