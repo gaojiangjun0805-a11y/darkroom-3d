@@ -614,7 +614,7 @@ function whiteDeck(ctx,project,path,S,eye,levels=null){
   const [x,y]=project([r.a[0],deckHeight,r.a[2]])
   softSpot(ctx,x,y,S*.19,S*(.03+.16*flat),'#32425955')
  }
- if(levels)R.forEach((r,i)=>{
+ if(levels)emitters.forEach((r,i)=>{
   const y=(r.a[1]+r.b[1])/2
   if(y>1.9||!levels[i])return
   const [u,v]=project([(r.a[0]+r.b[0])/2,deckHeight,(r.a[2]+r.b[2])/2])
@@ -629,8 +629,8 @@ function stageFloor(ctx,project,path,S,W,H,levels,eye){
  const center=project([0,0,0])[1]
  // Reflected virtual tubes are rendered below the stage plane, then softened in the direction of the brushed floor.
  const w=Math.ceil(W*.32),h=Math.ceil(H*.16)
- setFX(w,h);fx.scale(w/W,h/H);fx.lineCap='round'
- R.forEach((r,i)=>{
+ setFX(w,h);fx.scale(w/W,h/H);fx.lineCap='butt'
+ emitters.forEach((r,i)=>{
   const a=project([r.a[0],-r.a[1],r.a[2]]),b=project([r.b[0],-r.b[1],r.b[2]])
   fx.globalAlpha=.10*brightness.shade/70+.68*levels[i];fx.strokeStyle=levels[i]>.1?glow[r.c]:'#a2acbb';fx.lineWidth=Math.max(2,S*.084)
   fx.beginPath();fx.moveTo(a[0],a[1]);fx.lineTo(b[0],b[1]);fx.stroke()
@@ -646,8 +646,8 @@ function stageFloor(ctx,project,path,S,W,H,levels,eye){
 }
 function stageBloom(ctx,project,S,W,H,levels){
  const w=Math.ceil(W*.36),h=Math.ceil(H*.36)
- setFX(w,h);fx.scale(w/W,h/H);fx.lineCap='round'
- R.forEach((r,i)=>{
+ setFX(w,h);fx.scale(w/W,h/H);fx.lineCap='butt'
+ emitters.forEach((r,i)=>{
   if(levels[i]<=0)return
   const a=project(r.a),b=project(r.b)
   fx.globalAlpha=levels[i];fx.strokeStyle=glow[r.c];fx.lineWidth=Math.max(2,S*.078)
@@ -880,13 +880,16 @@ function elbow(j,index){
  }
  return out
 }
+// Only the exposed part of each tube emits. Socket bodies and collars are passive.
+let emitters
 function buildAssembly(){
- const tubes=R.flatMap((r,i)=>{
+ emitters=R.map((r,i)=>{
   const v=unit(sub(r.b,r.a))
-  const a=i?add(r.a,mul(v,reach(J[i-1])-.002)):r.a
-  const b=i<J.length?sub(r.b,mul(v,reach(J[i])-.002)):r.b
-  return mesh(a,b,D.width/2,i)
+  const a=i?add(r.a,mul(v,reach(J[i-1]))):r.a
+  const b=i<J.length?sub(r.b,mul(v,reach(J[i]))):r.b
+  return {a,b,c:r.c}
  })
+ const tubes=emitters.flatMap(({a,b},i)=>mesh(a,b,D.width/2,i))
  return tubes.concat(J.flatMap(elbow))
 }
 function detail(){
@@ -901,7 +904,7 @@ function detail(){
   const s=h===0?-1:1
   return '<g transform="translate(110 '+cy+') scale('+s+' 1) rotate('+angle/2+')"><path fill="url(#plastic)" d="M-17.5 '+(-inner)+'L17.5 '+inner+'V-'+run+'H-17.5Z"/><path fill="'+glow[R[id].c]+'" d="M-14 -'+run+'h28v-56h-28Z"/><path fill="url(#sheen)" d="M-14 -'+run+'h28v-56h-28Z"/><rect x="-18.5" y="-'+(run+2)+'" width="37" height="7" rx="1.6" fill="url(#alloy)"/></g>'
  }).join('')
- el.innerHTML='<div class="row"><b>双通弯头 '+num(joint)+'</b><b>'+angle+'°</b></div><svg viewBox="0 0 220 169" role="img" aria-label="'+angle+' 度双通接头正视示意"><defs><linearGradient id="plastic"><stop stop-color="#7d8a99"/><stop offset=".24" stop-color="#ccd8df"/><stop offset=".8" stop-color="#eef3f5"/><stop offset="1" stop-color="#a4b1bb"/></linearGradient><linearGradient id="alloy"><stop stop-color="#404b5c"/><stop offset=".3" stop-color="#dde5e8"/><stop offset=".5" stop-color="#78909e"/><stop offset=".95" stop-color="#424c56"/></linearGradient><linearGradient id="sheen"><stop stop-opacity=".25"/><stop offset=".4" stop-color="white" stop-opacity=".4"/><stop offset="1" stop-opacity=".19"/></linearGradient></defs><path stroke="#81e6cc" stroke-dasharray="4 3" stroke-width="1.7" fill="none" d="M'+(110-arc)+' '+y+'A'+radius+' '+radius+' 0 0 1 '+(110+arc)+' '+y+'"/>'+svg+'</svg><small>透光套筒 · 双端卡箍</small>'
+ el.innerHTML='<div class="row"><b>双通弯头 '+num(joint)+'</b><b>'+angle+'°</b></div><svg viewBox="0 0 220 169" role="img" aria-label="'+angle+' 度双通接头正视示意"><defs><linearGradient id="plastic"><stop stop-color="#7d8a99"/><stop offset=".24" stop-color="#ccd8df"/><stop offset=".8" stop-color="#eef3f5"/><stop offset="1" stop-color="#a4b1bb"/></linearGradient><linearGradient id="alloy"><stop stop-color="#404b5c"/><stop offset=".3" stop-color="#dde5e8"/><stop offset=".5" stop-color="#78909e"/><stop offset=".95" stop-color="#424c56"/></linearGradient><linearGradient id="sheen"><stop stop-opacity=".25"/><stop offset=".4" stop-color="white" stop-opacity=".4"/><stop offset="1" stop-opacity=".19"/></linearGradient></defs><path stroke="#81e6cc" stroke-dasharray="4 3" stroke-width="1.7" fill="none" d="M'+(110-arc)+' '+y+'A'+radius+' '+radius+' 0 0 1 '+(110+arc)+' '+y+'"/>'+svg+'</svg><small>不发光套筒 · 双端卡箍</small>'
 }
 
 function loadPuzzle(id){
@@ -918,7 +921,7 @@ function loadPuzzle(id){
  $('answerCount').textContent=D.answerCount
  $('noiseCount').textContent=R.length-D.answerCount
  $('tubeHeader').textContent='首尾相接的灯管'
- $('auditDetail').textContent=R.length+' 根灯管依次首尾相连，共 '+J.length+' 个双通弯头。点击定位可放大查看接头示意。灯管长度按轴线计，透光套筒和卡箍为演示结构，实际下料需扣除接头占位。'
+ $('auditDetail').textContent=R.length+' 根灯管依次首尾相连，共 '+J.length+' 个双通弯头。点击定位可放大查看接头示意。灯管长度按轴线计，不发光套筒和卡箍为演示结构，实际下料需扣除接头占位。'
  $('size').textContent+=' · 首尾相连'
  $('pins').textContent='逐节检查'
  document.querySelectorAll('#legend span').forEach((el,i)=>el.textContent='● '+'青紫绿'[i]+' '+R.filter(r=>r.c===i+3).length)
@@ -978,17 +981,17 @@ function render(can,m,y,e,z,mini=false){
  if(live)stageFloor(ctx,project,path,S,W,H,levels,O[1]+N[1]*12)
  else if(withBase&&!mini)whiteDeck(ctx,project,path,S,O[1]+N[1]*12)
  if(!mini)lastLight=levels.map((level,i)=>visible(i)?level:0)
- // Draw a single continuous pass per pen width from projected 3D centerlines.
+ // Keep schematic strokes inside the same exposed tube spans.
  if(isolated&&(mini||atPose)){
   const lines=[]
   R.forEach((r,i)=>{
    if(!visible(i))return
    const a=project(r.a),b=project(r.b)
    if(!mini)targets.push([a,b,i])
-   lines.push([a,b,levels[i]*(mini||sel<0||sel===i?1:.15)])
+   lines.push([project(emitters[i].a),project(emitters[i].b),levels[i]*(mini||sel<0||sel===i?1:.15)])
   })
-  ctx.lineCap='round'
-  if(!mini)for(const [a,b] of lines)path([a,b],'#b8babc',Math.max(1,S*.065))
+  ctx.lineCap='butt'
+  if(!mini)for(const [a,b] of targets)path([a,b],'#b8babc',Math.max(1,S*.065))
   for(const [width,strength] of [[.2,.045],[.13,.09],[.085,.23],[.067,1]]){
    ctx.strokeStyle=glow[m];ctx.lineWidth=Math.max(mini?1.9:1,S*width)
    if(mini||(!flashing&&sel<0)){
@@ -1012,17 +1015,10 @@ function render(can,m,y,e,z,mini=false){
  let a=.55+.44*Math.min(1,vis/12)+.15*normal[1]
  const ambient=diffuser(normal,vis,depth,live,focus)
  const sleeve=f.join!==undefined
- const rawLevel=lit?levels[i]:0
- const borrowed=!inScene&&sleeve&&!f.metal&&rawLevel===0&&(!focus||joint===f.join)?J[f.join].ids.find(id=>id!==i&&visible(id)&&levels[id]>0&&(joint<0||J[joint].ids.includes(id))):undefined
- const source=borrowed===undefined?i:borrowed
- const level=borrowed===undefined?rawLevel:levels[source]*.32
- const rgb=cols[R[source].c].map((v,k)=>{
+ const rawLevel=lit&&!sleeve?levels[i]:0
+ const rgb=sleeve?ambient.map(v=>Math.round(v*(f.metal?.55:.9))):cols[R[i].c].map((v,k)=>{
   const luminous=live?v*(.78+.23*a)+Math.max(0,a-.75)*101:v*a+Math.max(0,a-.82)*260
-  const dark=unlit&&i===sel?230:ambient[k]*(live?brightness.shade/70:1)*(f.metal?.55:sleeve?1.09:1)
-  if(sleeve){
-   const litColor=f.metal?.73*v+24:.88*v+34
-   return Math.round(clip(dark+(litColor-dark)*level,0,255))
-  }
+  const dark=unlit&&i===sel?230:ambient[k]*(live?brightness.shade/70:1)
   if(live&&lit&&levels[i]>0){
    // Dim the colored emission independently of the unpowered diffuser.
    const tint=Math.min(1,levels[i]*2.9)
@@ -1041,18 +1037,19 @@ function render(can,m,y,e,z,mini=false){
   finishSurface(ctx,W,H,S,live,m,live? !blackout&&brightness.high>0 : !occlusion)
   return
  }
- // The overview has no special answer layer.
- ctx.lineCap='round';ctx.globalCompositeOperation='lighter'
+ // Paint the opaque hardware over the surrounding light.
+ ctx.lineCap='butt';ctx.globalCompositeOperation='lighter'
  R.forEach((r,i)=>{
  if(!visible(i))return
  let a=project(r.a),b=project(r.b)
  if(!mini)targets.push([a,b,i])
  if(live||!powered(i)||(!mini&&!inScene&&((sel>=0&&sel!==i)||(joint>=0&&!J[joint].ids.includes(i)))))return
+ a=project(emitters[i].a);b=project(emitters[i].b)
  ctx.globalAlpha=levels[i]
  for(let [h,o] of [[.22,'0a'],[.13,'1c'],[.079,'53']])path([a,b],glow[r.c]+o,Math.max(mini?3:1,S*h))
  });ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
- for(let [,q,c,i] of drawFaces)if(i>=0)path(q,c)
  if(live&&!blackout&&brightness.high)stageBloom(ctx,project,S,W,H,levels)
+ for(let [,q,c,i] of drawFaces)if(i>=0)path(q,c)
  if(!mini)J.forEach((j,i)=>{
  if(i!==joint&&!marks)return
  let [x,y]=project(j.x);points.push([x,y,i]);ctx.beginPath();ctx.arc(x,y,i===joint?12:9,0,Math.PI*2);ctx.fillStyle=i===joint?'white':'#0b1322';ctx.fill();ctx.strokeStyle=j.multi?'#70f8c8':'#c4d2e0';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=i===joint?'#111':'white';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(num(i),x,y+.6)
