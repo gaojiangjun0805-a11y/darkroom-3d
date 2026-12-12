@@ -232,5 +232,5 @@ function applyRoute(){
  if(/^#[ABC]$/i.test(hash))setView('ABC'.indexOf(hash[1].toUpperCase()))
  else if(!active)setView(-1)
 }
-setView(-1);applyRoute();window.addEventListener('hashchange',applyRoute);thumbs();new ResizeObserver(()=>{draw();thumbs()}).observe(canvas);requestAnimationFrame(frame)
+applyRoute();window.addEventListener('hashchange',applyRoute);thumbs();new ResizeObserver(()=>{draw();thumbs()}).observe(canvas);requestAnimationFrame(frame)
 </script></html>
