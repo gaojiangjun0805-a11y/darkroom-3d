@@ -341,7 +341,7 @@ let saved={}
 try{saved=JSON.parse(localStorage.getItem(settingsKey))||{}}catch{}
 const config={},knobs=$('knobs'),controls={}
 const clip=(n,min,max)=>Math.max(min,Math.min(n,max))
-const lights=Array.from({length:100},()=>({phase:Math.random(),variation:2*Math.random()-1}))
+const lights=Array.from({length:Math.max(...puzzles.map(q=>q.rods.length))},()=>({phase:Math.random(),variation:2*Math.random()-1}))
 const rate=f=>Math.min(2.5,config.hz*(1+config.jitter*f*.01))
 const rampDuration=hz=>Math.min(config.fade,10*Math.min(config.duty,100-config.duty)/hz)
 function pulse(p,hz){
