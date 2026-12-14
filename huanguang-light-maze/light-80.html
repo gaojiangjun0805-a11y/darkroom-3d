@@ -76,15 +76,53 @@ function advanceLights(dt){
 }
 advanceLights(0)
 
-function mesh(a,b,r,idx){
- const w=unit(sub(b,a)),u=mul(unit(cross(w,Math.abs(w[1])>.99?[0,0,1]:[0,1,0])),r),v=cross(w,u),parts=[],n=idx<0?1:Math.ceil(Math.hypot(...sub(a,b))/.19)
- let prev
- for(let k=0;k<=n;k++){
- let p=add(a,mul(sub(b,a),k/n)),ring=[add(u,v),sub(v,u),mul(add(u,v),-1),sub(u,v)].map(d=>add(p,d))
- if(k)for(let j=0;j<4;j++){let h=(j+1)%4;parts.push([[prev[j],prev[h],ring[h],ring[j]],[v,mul(u,-1),mul(v,-1),u][j]])}
- if(k===0||k===n)parts.push([ring,k?w:mul(w,-1)])
- prev=ring
- }return parts.map(([q,t])=>({q,n:unit(t),idx}))
+function mesh(a,b,halfWidth,idx){
+ // Four flat faces with separate normals. Keep the 60 mm square envelope
+ // constant right up to each socket, even on inclined tubes.
+ const delta=sub(b,a),axis=unit(delta)
+ const u=unit(cross(axis,Math.abs(axis[1])>.99?[0,0,1]:[0,1,0])),v=cross(axis,u)
+ const normals=[v,mul(u,-1),mul(v,-1),u],parts=[]
+ const offsets=[add(u,v),sub(v,u),sub(mul(u,-1),v),sub(u,v)]
+ const section=(p,h)=>offsets.map(d=>add(p,mul(d,h)))
+ const strips=(near,far,capNormal=null)=>{
+  for(let j=0;j<4;j++){
+   const k=(j+1)%4
+   parts.push({idx,q:[near[j],near[k],far[k],far[j]],n:capNormal||normals[j],rim:!!capNormal})
+  }
+ }
+ const endFace=(p,ring,normal,open)=>{
+  if(open){
+   const inner=section(p,halfWidth*.79)
+   strips(ring,inner,normal)
+   ring=inner
+  }
+  parts.push({idx,q:ring,n:normal,cap:true})
+ }
+ // Short panels maintain depth order where long tubes cross.
+ const count=Math.ceil(Math.hypot(...delta)/.19)
+ let ring=section(a,halfWidth)
+ endFace(a,ring,mul(axis,-1),a===R[idx].a)
+ for(let k=1;k<=count;k++){
+  const next=section(k===count?b:add(a,mul(delta,k/count)),halfWidth)
+  // Overlap only interior panel seams to prevent subpixel gaps in Canvas.
+  const start=k===1?ring:section(add(a,mul(delta,(k-1.05)/count)),halfWidth)
+  strips(start,next)
+  ring=next
+ }
+ endFace(b,ring,axis,b===R[idx].b)
+ return parts
+}
+// Directional fill separates perpendicular planes without a cylindrical gradient.
+function panelLight(f,vis,right){
+ if(f.rim)return 0
+ if(f.cap)return .92
+ return clip(.16+.74*vis/12-.56*dot(f.n,right)+.73*f.n[1],0,1)
+}
+function panelColor(v,light){
+ return Math.min(255,v*(.64+.4*light)+Math.max(0,light-.68)*130)
+}
+function panelWhite(light,depth,live){
+ return (live?101:117)+light*99+depth*7
 }
 
 const reach=j=>j.pairs[0][2]===45?.133:.094
@@ -210,11 +248,11 @@ function prepare(f){
  const i=f.idx,vis=dot(f.n,sub(camera,f.q[0]))
  if(vis<=0)return null
  const q=f.q.map(project),depth=(q[0][2]+q[1][2]+q[2][2]+q[3][2])*.25
- const shade=.55+.44*Math.min(1,vis/12)+.15*f.n[1]
- const ambient=135+clip(.52*vis/12+.31*f.n[1]+.12*f.n[0]+.12,0,1)*69+depth*8
  const sleeve=f.join!==undefined
+ const light=sleeve?null:panelLight(f,vis,U)
+ const ambient=sleeve?135+clip(.52*vis/12+.31*f.n[1]+.12*f.n[0]+.12,0,1)*69+depth*8:panelWhite(light,depth,false)
  const off=[ambient-3,ambient,ambient+6].map(v=>v*(f.metal?.55:sleeve?.9:1))
- const on=sleeve?off:cols[R[i].c].map(v=>Math.min(255,v*shade+Math.max(0,shade-.82)*260))
+ const on=sleeve?off:cols[R[i].c].map(v=>panelColor(v,light))
  return {q,depth,off,on,i,sleeve}
 }
 function updateProjection(){
