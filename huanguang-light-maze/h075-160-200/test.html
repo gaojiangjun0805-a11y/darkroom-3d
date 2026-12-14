@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e15">
+<meta name="robots" content="noindex,nofollow">
+<title>幻光迷阵 · 0.75 / 1.60 / 2.00 m</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#090e15}
+body{height:100dvh;display:flex;flex-direction:column;align-items:center;background:radial-gradient(ellipse at 49% 43%,#1c2a3c,#101925 54%,#080d14 93%);font:15px system-ui,"Microsoft YaHei",sans-serif}
+canvas{display:block;flex:1 1 0;width:100%;min-height:0;touch-action:none;user-select:none}
+canvas{cursor:grab}canvas:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<canvas aria-label="六色三维灯阵"></canvas>
+
+<script>
+(()=>{
+'use strict'
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const nodes=[[[-0.2277649885660949,1.596761022200102,2.428043530894136],[-0.22135146214786852,2.8466949669279717,2.439179081886789]],[[-0.22135146214786852,2.8466949669279717,2.439179081886789],[-1.3715755045603804,2.8569556833360936,1.9499149712522441]],[[-1.3715755045603804,2.8569556833360936,1.9499149712522441],[-1.3843109512257026,1.607026117909576,1.9536418829645754]],[[-1.3843109512257026,1.607026117909576,1.9536418829645754],[-1.5279574348623768,1.6047872982770248,0.7119250571844493]],[[-1.5279574348623768,1.6047872982770248,0.7119250571844493],[-0.286278421872746,1.5945163249839949,0.5683014664734848]],[[-0.286278421872746,1.5945163249839949,0.5683014664734848],[-0.26223242816744247,0.3799999999999999,0.8630418378753267]],[[-0.26223242816744247,0.3799999999999999,0.8630418378753267],[-1.4977120503474706,0.4013500097246543,1.0518122811726094]],[[-1.4977120503474706,0.4013500097246543,1.0518122811726094],[-1.6065415835020838,1.3398797355296217,0.23338813288896942]],[[-1.6065415835020838,1.3398797355296217,0.23338813288896942],[-1.049820755645135,2.1114185030730175,1.0441222755078008]],[[-1.049820755645135,2.1114185030730175,1.0441222755078008],[0.06812048347051837,1.7706282331524534,0.6007608227268587]],[[0.06812048347051837,1.7706282331524534,0.6007608227268587],[-0.4986868002566632,1.7062795292659312,1.7130057361438356]],[[-0.4986868002566632,1.7062795292659312,1.7130057361438356],[-0.6666928606624563,2.9448589993645884,1.699046512775207]],[[-0.6666928606624563,2.9448589993645884,1.699046512775207],[-1.8873260886801255,2.77691379787373,1.4884546516899324]],[[-1.8873260886801255,2.77691379787373,1.4884546516899324],[-1.6687589195650294,2.730529489951408,0.25858600481597455]],[[-1.6687589195650294,2.730529489951408,0.25858600481597455],[-2.1063083881678253,1.5600935104263023,0.22496933694842788]],[[-2.1063083881678253,1.5600935104263023,0.22496933694842788],[-2.2118053067316654,1.56375829057409,1.4705041496132538]],[[-2.2118053067316654,1.56375829057409,1.4705041496132538],[-1.6772725451887647,0.43485922523512555,1.5191007247408532]],[[-1.6772725451887647,0.43485922523512555,1.5191007247408532],[-1.5640986227027163,0.4348582856196679,0.27423460211230405]],[[-1.5640986227027163,0.4348582856196679,0.27423460211230405],[-0.3549644328268885,0.732198086788386,0.3841598199391179]],[[-0.3549644328268885,0.732198086788386,0.3841598199391179],[-1.1091218877560827,0.4349611646256679,-0.5673635614225564]],[[-1.1091218877560827,0.4349611646256679,-0.5673635614225564],[-1.3365852742924065,1.6479359982119786,-0.7659899969030552]],[[-1.3365852742924065,1.6479359982119786,-0.7659899969030552],[-0.46118237218809155,1.666013375369285,-1.658090309324509]],[[-0.46118237218809155,1.666013375369285,-1.658090309324509],[-0.4222924784647306,0.4166845308552085,-1.6452445150202]],[[-0.4222924784647306,0.4166845308552085,-1.6452445150202],[-1.6591795802187643,0.3799999999999999,-1.4684266915112567]],[[-1.6591795802187643,0.3799999999999999,-1.4684266915112567],[-1.4836027685083355,0.42189702763208814,-0.23152838434724554]],[[-1.4836027685083355,0.42189702763208814,-0.23152838434724554],[-1.9881193800516097,1.5650860078321147,-0.19863546373935687]],[[-1.9881193800516097,1.5650860078321147,-0.19863546373935687],[-2.0740060420824857,1.5630633152953315,-1.4456797251832303]],[[-2.0740060420824857,1.5630633152953315,-1.4456797251832303],[-1.6397135161834102,2.7347621043137886,-1.4774908829880091]],[[-1.6397135161834102,2.7347621043137886,-1.4774908829880091],[-1.611858444714305,2.7583600936313006,-0.22802410476074364]],[[-1.611858444714305,2.7583600936313006,-0.22802410476074364],[-0.3785378757066415,2.9594598481457908,-0.25931727968476015]],[[-0.3785378757066415,2.9594598481457908,-0.25931727968476015],[-0.17715294147530283,1.7258232267264648,-0.25010888363820927]],[[-0.17715294147530283,1.7258232267264648,-0.25010888363820927],[0.9783133208238102,1.9177058675740268,0.18644439928368461]],[[0.9783133208238102,1.9177058675740268,0.18644439928368461],[1.1300631192095336,0.6848996785791504,0.32666172726358095]],[[1.1300631192095336,0.6848996785791504,0.32666172726358095],[0.4981701869149947,1.5729414234280998,0.9387019069265199]],[[0.4981701869149947,1.5729414234280998,0.9387019069265199],[1.4002604396813854,1.61932595915213,1.8027514718876596]],[[1.4002604396813854,1.61932595915213,1.8027514718876596],[1.3748551735743573,2.8684103643712353,1.7622209760546996]],[[1.3748551735743573,2.8684103643712353,1.7622209760546996],[0.2499261552508592,2.863214042950552,2.3072051060781567]],[[0.2499261552508592,2.863214042950552,2.3072051060781567],[0.2476696945862922,1.6133259784701548,2.2906299845185547]],[[0.2476696945862922,1.6133259784701548,2.2906299845185547],[0.25781318383425356,1.629882272162187,1.040780794109944]],[[0.25781318383425356,1.629882272162187,1.040780794109944],[0.26244166255417495,0.3799999999999999,1.0242616258673323]],[[0.26244166255417495,0.3799999999999999,1.0242616258673323],[1.5074894032429929,0.3831420329746036,1.1353753110481268]],[[1.5074894032429929,0.3831420329746036,1.1353753110481268],[1.5250143129438503,1.6114676965304215,0.9042715642370099]],[[1.5250143129438503,1.6114676965304215,0.9042715642370099],[0.36672513668595,1.5405833905143567,0.4396840059399589]],[[0.36672513668595,1.5405833905143567,0.4396840059399589],[-0.09519441878766459,1.4846414410507878,1.599856761421346]],[[-0.09519441878766459,1.4846414410507878,1.599856761421346],[-0.36531825771155296,2.7041318479126333,1.5511098721159595]],[[-0.36531825771155296,2.7041318479126333,1.5511098721159595],[0.8550388436651322,2.973354710657479,1.5237676831954317]],[[0.8550388436651322,2.973354710657479,1.5237676831954317],[0.836689625736238,2.929671287105694,0.2746659800870765]],[[0.836689625736238,2.929671287105694,0.2746659800870765],[0.6139621580044593,1.7005444460899228,0.32092269649002364]],[[0.6139621580044593,1.7005444460899228,0.32092269649002364],[0.7593530993848197,1.720915132122044,1.562271361980551]],[[0.7593530993848197,1.720915132122044,1.562271361980551],[2.000788123872292,1.7327862970522083,1.4166754986499261]],[[2.000788123872292,1.7327862970522083,1.4166754986499261],[2.010810485427895,0.48293472880376576,1.4002252823669212]],[[2.010810485427895,0.48293472880376576,1.4002252823669212],[2.4842837614538635,0.5019556521225395,0.24352252825705983]],[[2.4842837614538635,0.5019556521225395,0.24352252825705983],[2.4168783595285825,1.7501169320902992,0.2364563425437125]],[[2.4168783595285825,1.7501169320902992,0.2364563425437125],[1.2082041740710343,1.6830797630112277,-0.07517281426036512]],[[1.2082041740710343,1.6830797630112277,-0.07517281426036512],[1.4449425887020722,0.6759690109653597,-0.7767302646175606]],[[1.4449425887020722,0.6759690109653597,-0.7767302646175606],[1.0407228472502403,1.286623489371724,-1.7897492716568841]],[[1.0407228472502403,1.286623489371724,-1.7897492716568841],[1.5047346884939907,2.3532143685979534,-1.3319535666344027]],[[1.5047346884939907,2.3532143685979534,-1.3319535666344027],[0.414662586322915,2.923009355701279,-1.5546113415722038]],[[0.414662586322915,2.923009355701279,-1.5546113415722038],[0.1717526364022714,2.9374149810491472,-0.3285251968874647]],[[0.1717526364022714,2.9374149810491472,-0.3285251968874647],[0.16605785020981542,1.687501476853293,-0.31496785795012366]],[[0.16605785020981542,1.687501476853293,-0.31496785795012366],[0.26179066265605255,1.6735476957143252,-1.561218442950211]],[[0.26179066265605255,1.6735476957143252,-1.561218442950211],[1.507204353786719,1.626732076848934,-1.4650257416962231]],[[1.507204353786719,1.626732076848934,-1.4650257416962231],[1.4546641076594102,0.3799999999999999,-1.3915502281367684]],[[1.4546641076594102,0.3799999999999999,-1.3915502281367684],[1.9660746539090068,0.4256146096930087,-0.25186669286601465]],[[1.9660746539090068,0.4256146096930087,-0.25186669286601465],[1.9023428662003656,1.6738061199883751,-0.27322583287756846]],[[1.9023428662003656,1.6738061199883751,-0.27322583287756846],[0.6550863321331271,1.6092359000725691,-0.32501217206662353]],[[0.6550863321331271,1.6092359000725691,-0.32501217206662353],[1.5363943496418762,1.109392560706664,0.4070758106009916]],[[1.5363943496418762,1.109392560706664,0.4070758106009916],[0.7396899653867426,1.115383517302602,1.3702612717390397]],[[0.7396899653867426,1.115383517302602,1.3702612717390397],[0.7095271131193135,0.6745335248241571,0.20097025301237212]],[[0.7095271131193135,0.6745335248241571,0.20097025301237212],[-0.5264190482617654,0.8577129106387962,0.1637896292958746]],[[-0.5264190482617654,0.8577129106387962,0.1637896292958746],[0.3990984792283831,0.9004976019698723,-0.6753091589860696]],[[0.3990984792283831,0.9004976019698723,-0.6753091589860696],[0.33180891130285994,0.9719656192588808,0.570830655221459]],[[0.33180891130285994,0.9719656192588808,0.570830655221459],[0.06431570171821825,2.190095298196737,0.486524854016193]],[[0.06431570171821825,2.190095298196737,0.486524854016193],[-1.1028907983906613,1.9096617189274607,0.13797644457813163]],[[-1.1028907983906613,1.9096617189274607,0.13797644457813163],[-0.4881014952462163,2.966275302540075,0.39893975170094825]],[[-0.4881014952462163,2.966275302540075,0.39893975170094825],[-0.15459901358848677,2.4980818013055472,1.5089266615921824]],[[-0.15459901358848677,2.4980818013055472,1.5089266615921824],[1.0453917029929194,2.7288110970629518,1.2457038050661267]],[[1.0453917029929194,2.7288110970629518,1.2457038050661267],[-0.04503304962446247,3.2529807928801997,0.9315064325975221]],[[-0.04503304962446247,3.2529807928801997,0.9315064325975221],[0.28912959996237514,3.2263087424503603,-0.2727044813818243]],[[0.28912959996237514,3.2263087424503603,-0.2727044813818243],[-0.6692785149384578,2.463469131318634,-0.5217619305388979]],[[0.33180891130285994,0.9719656192588808,0.570830655221459],[-1.326286834249574,0.6031261779587161,0.5024496262565407]],[[-1.326286834249574,0.6031261779587161,0.5024496262565407],[-1.7758679548999399,2.2481405568716855,2.5308244705898897]],[[1.5047346884939907,2.3532143685979534,-1.3319535666344027],[1.887455545922499,2.6571230910985233,-2.427929950356816]],[[1.887455545922499,2.6571230910985233,-2.427929950356816],[-1.4206091580058013,2.3925975769846937,-0.79185716254859]],[[1.4449425887020722,0.6759690109653597,-0.7767302646175606],[2.9283412784285607,1.2119345891178699,-1.0455596275104222]],[[-0.4881014952462163,2.966275302540075,0.39893975170094825],[-2.10427219195261,3.709304760559031,1.197938815294659]],[[1.0407228472502403,1.286623489371724,-1.7897492716568841],[-1.6575803051722064,1.8520689516198892,-0.37220508298055055]],[[-1.049820755645135,2.1114185030730175,1.0441222755078008],[-1.1424393357587552,3.7350983184038355,-0.4374598706808672]],[[0.36672513668595,1.5405833905143567,0.4396840059399589],[0.21780344399589835,3.684966040685019,0.48379045777385143]],[[0.28912959996237514,3.2263087424503603,-0.2727044813818243],[1.3105437419587245,1.8404753882363845,0.04142775968537732]],[[-1.6687589195650294,2.730529489951408,0.25858600481597455],[-3.739368368630153,3.516014746814846,-0.1390185986438009]],[[-1.7758679548999399,2.2481405568716855,2.5308244705898897],[-3.656193147726845,0.810820835632541,0.23115293140054494]],[[-1.1424393357587552,3.7350983184038355,-0.4374598706808672],[-2.9756805607053205,2.8180639803639536,2.0845977484095792]],[[1.2082041740710343,1.6830797630112277,-0.07517281426036512],[1.788792850404022,3.688762006946502,-2.758483367527853]],[[-1.4206091580058013,2.3925975769846937,-0.79185716254859],[0.12622694040229465,0.8747953972993305,-3.6665005539980373]],[[-0.6692785149384578,2.463469131318634,-0.5217619305388979],[1.357638041094384,0.8727612292277125,-3.449432958012008]],[[-1.6575803051722064,1.8520689516198892,-0.37220508298055055],[-0.35223965516443334,2.455724463094624,-3.6178461307403693]],[[0.21780344399589835,3.684966040685019,0.48379045777385143],[-2.12415062777141,0.8478574994020889,-0.46808466571239926]],[[1.507204353786719,1.626732076848934,-1.4650257416962231],[1.6488522108679187,1.5093134159697401,-3.3560965343059657]],[[-2.10427219195261,3.709304760559031,1.197938815294659],[-2.7901325759456514,0.9323718624038948,2.393028440725587]],[[0.414662586322915,2.923009355701279,-1.5546113415722038],[1.007564568914833,4.097795070250628,-1.4509495649650568]],[[0.8550388436651322,2.973354710657479,1.5237676831954317],[0.5656150207542493,4.281067649939155,1.4822861310676532]],[[-1.611858444714305,2.7583600936313006,-0.22802410476074364],[-1.8053989900325118,3.9425122227859317,-0.24607382322071678]],[[-2.9756805607053205,2.8180639803639536,2.0845977484095792],[-2.1733174753645903,4.249058777868518,1.639100982094296]]]
+const palette=[1,1,1,3,1,1,1,4,5,4,3,0,4,3,0,0,0,5,3,5,4,5,0,5,0,0,0,0,0,4,0,3,5,4,3,1,1,1,3,1,1,1,3,4,5,3,2,2,2,5,4,2,2,4,5,3,4,5,2,2,2,3,2,2,2,4,5,3,4,5,3,4,3,5,3,4,3,4,5,4,5,4,3,4,4,5,5,3,5,3,5,3,4,3,5,3,4,4,5,3,3,4,3,5]
+const R=palette.map((c,i)=>({a:nodes[i][0],b:nodes[i][1],c}))
+const J=[[90,0,1],[90,1,2],[90,2,3],[90,3,4],[90,4,5],[90,5,6],[90,6,7],[90,7,8],[90,8,9,87],[45,9,10],[90,10,11],[90,11,12],[90,12,13],[90,13,14,90],[90,14,15],[90,15,16],[90,16,17],[90,17,18],[45,18,19],[90,19,20],[90,20,21],[90,21,22],[90,22,23],[90,23,24],[90,24,25],[90,25,26],[90,26,27],[90,27,28],[90,28,29,102],[90,29,30],[90,30,31],[90,31,32],[45,32,33],[90,33,34],[90,34,35],[90,35,36],[90,36,37],[90,37,38],[90,38,39],[90,39,40],[90,40,41],[90,41,42],[90,42,43,88],[90,43,44],[90,44,45],[90,45,46,101],[90,46,47],[90,47,48],[90,48,49],[90,49,50],[90,50,51],[90,51,52],[90,52,53],[90,53,54,93],[90,54,55,84],[90,55,56,86],[90,56,57,82],[90,57,58,100],[90,58,59],[90,59,60],[90,60,61],[90,61,62,98],[90,62,63],[90,63,64],[90,64,65],[45,65,66],[90,66,67],[45,67,68],[90,68,69],[45,69,70],[45,70,71],[90,71,72,80],[90,72,73],[45,73,74],[90,74,75,85],[90,75,76],[45,76,77],[90,77,78],[90,78,79,89],[90,80,81],[45,82,83],[45,81,91],[45,87,92],[45,83,94],[90,79,95],[45,86,96],[45,88,97],[90,85,99],[45,92,103]].map(([a,...ids])=>({x:R[ids[0]].b,ids,pairs:[[ids[0],ids[1],a]]}))
+const D={width:.06,deckRadius:3.9}
+const cols=[[255,198,18],[34,134,255],[255,42,67],[0,210,214],[167,79,255],[55,222,97]],glow=['#ffc228','#3689ff','#ff3645','#17e9ef','#b869ff','#46f879']
+const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),sub=(a,b)=>add(a,mul(b,-1)),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>mul(a,1/Math.hypot(...a)),cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
+
+const clip=(n,min,max)=>Math.max(min,Math.min(n,max))
+const idle=R.map((_,i)=>i)
+const colorLimit=[2,2,2,10,10,10]
+const assigned=cols.map(()=>0)
+// Reserve both fades so two tubes that project as a stray stroke never overlap.
+const conflicts=R.map(()=>[])
+const reserved=new Uint8Array(R.length)
+for(const [i,j] of [[3,72],[3,102],[7,9],[7,12],[7,20],[8,44],[8,88],[10,72],[12,20],[12,50],[13,18],[13,72],[13,74],[17,32],[17,80],[18,42],[18,72],[18,74],[19,85],[19,103],[20,43],[20,50],[20,53],[20,65],[20,75],[20,79],[20,84],[20,101],[21,32],[23,88],[29,53],[29,65],[29,84],[31,89],[32,44],[32,85],[32,98],[32,103],[34,72],[34,74],[34,102],[42,74],[42,102],[43,71],[43,79],[43,97],[44,49],[44,88],[50,56],[50,65],[50,68],[50,71],[50,75],[50,77],[50,101],[53,79],[54,98],[57,98],[65,79],[66,103],[67,74],[68,77],[68,101],[69,90],[71,79],[72,74],[72,76],[72,102],[73,88],[73,90],[74,102],[82,93],[83,97],[88,90],[88,103],[89,93],[89,102]]){
+ conflicts[i].push(j)
+ conflicts[j].push(i)
+}
+function takeRod(){
+ const candidates=idle.filter(i=>assigned[R[i].c]<colorLimit[R[i].c]&&!conflicts[i].some(j=>reserved[j]))
+ const rod=candidates[Math.floor(Math.random()*candidates.length)]
+ reserved[rod]=1
+ assigned[R[rod].c]++
+ idle.splice(idle.indexOf(rod),1)
+ return rod
+}
+const period=()=>1/(1+.3*(2*Math.random()-1))
+// Each slot owns exactly one tube, including both 100 ms fades.
+const slots=Array.from({length:10},(_,n)=>{
+ const cycle=period()
+ return {rod:takeRod(),cycle,time:(n+Math.random())*cycle/10}
+})
+const intensity=new Float32Array(R.length)
+const power=i=>intensity[i]
+function advanceLights(dt){
+ intensity.fill(0)
+ for(const s of slots){
+  s.time+=dt
+  while(s.time>=s.cycle){
+   s.time-=s.cycle
+   const previous=s.rod
+   reserved[previous]=0
+   assigned[R[previous].c]--
+   s.rod=takeRod()
+   idle.push(previous)
+   s.cycle=period()
+  }
+  const fade=.1,end=.55*s.cycle+fade
+  const v=clip(Math.min(s.time,end-s.time)/fade,0,1)
+  intensity[s.rod]=v*v*(3-2*v)
+ }
+}
+advanceLights(0)
+
+function mesh(a,b,halfWidth,idx){
+ // Four flat faces with separate normals. Keep the 60 mm square envelope
+ // constant right up to each socket, even on inclined tubes.
+ const delta=sub(b,a),axis=unit(delta)
+ const u=unit(cross(axis,Math.abs(axis[1])>.99?[0,0,1]:[0,1,0])),v=cross(axis,u)
+ const normals=[v,mul(u,-1),mul(v,-1),u],parts=[]
+ const offsets=[add(u,v),sub(v,u),sub(mul(u,-1),v),sub(u,v)]
+ const section=(p,h)=>offsets.map(d=>add(p,mul(d,h)))
+ const strips=(near,far,capNormal=null)=>{
+  for(let j=0;j<4;j++){
+   const k=(j+1)%4
+   parts.push({idx,q:[near[j],near[k],far[k],far[j]],n:capNormal||normals[j],rim:!!capNormal})
+  }
+ }
+ const endFace=(p,ring,normal,open)=>{
+  if(open){
+   const inner=section(p,halfWidth*.79)
+   strips(ring,inner,normal)
+   ring=inner
+  }
+  parts.push({idx,q:ring,n:normal,cap:true})
+ }
+ // Short panels maintain depth order where long tubes cross.
+ const count=Math.ceil(Math.hypot(...delta)/.19)
+ let ring=section(a,halfWidth)
+ endFace(a,ring,mul(axis,-1),a===R[idx].a)
+ for(let k=1;k<=count;k++){
+  const next=section(k===count?b:add(a,mul(delta,k/count)),halfWidth)
+  // Overlap only interior panel seams to prevent subpixel gaps in Canvas.
+  const start=k===1?ring:section(add(a,mul(delta,(k-1.05)/count)),halfWidth)
+  strips(start,next)
+  ring=next
+ }
+ endFace(b,ring,axis,b===R[idx].b)
+ return parts
+}
+// Directional fill separates perpendicular planes without a cylindrical gradient.
+function panelLight(f,vis,right){
+ if(f.rim)return 0
+ if(f.cap)return .92
+ return clip(.16+.74*vis/12-.56*dot(f.n,right)+.73*f.n[1],0,1)
+}
+function panelColor(v,light){
+ return Math.min(255,v*(.64+.4*light)+Math.max(0,light-.68)*130)
+}
+function panelWhite(light,depth,live){
+ return (live?101:117)+light*99+depth*7
+}
+
+const reach=j=>j.pairs[0][2]===45?.133:.094
+function elbow(j,index){
+ const [i,k]=j.ids,x=j.x,arms=[unit(sub(R[i].a,x)),unit(sub(R[k].b,x))]
+ const bendNormal=unit(cross(...arms)),radius=.037,end=reach(j)
+ const out=[]
+ if(j.ids.length===3)arms.push(unit(sub(R[j.ids[2]].b,x)))
+ for(let h=0;h<arms.length;h++){
+  const axis=arms[h],other=arms[h===0?1:0],across=unit(sub(other,mul(axis,dot(other,axis))))
+  const side=h===2?unit(cross(axis,across)):bendNormal
+  const miter=Math.sqrt((1+dot(axis,other))/(1-dot(axis,other)))
+  const ring=(distance,width,cut=false)=>[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>
+   add(x,add(mul(axis,cut?a*width*miter:distance),add(mul(across,a*width),mul(side,b*width)))))
+  const directions=[side,mul(across,-1),mul(side,-1),across]
+  const addStrip=(a,b,metal)=>{
+   for(let s=0;s<4;s++){
+    const t=(s+1)%4
+    out.push({idx:j.ids[h],q:[a[s],a[t],b[t],b[s]],n:directions[s],join:index,metal})
+   }
+  }
+  const start=h===2?ring(radius,radius):ring(0,radius,true),lip=ring(end-.012,radius),rim=ring(end-.009,.039),finish=ring(end,.039)
+  addStrip(start,lip,false)
+  addStrip(lip,rim,true)
+  addStrip(rim,finish,true)
+  out.push({idx:j.ids[h],q:finish,n:axis,join:index,metal:true})
+ }
+ return out
+}
+// Only the exposed part of each tube emits. Socket bodies and collars are passive.
+let emitters
+// Positive numbers identify fittings, negative numbers identify free tube ends.
+// Optional X/Z offsets move a foot clear of other lights.
+const supportPlan=[[3,-0.10,0],[14,0.823,0.475],[33],[44],[51],[52],[55],[60],[71],[74],[78,0.1,0],[80],[81],[82],[83,0.193,-0.23],[84,0.078,0.29],[85],[86,0.318,-0.318],[88,0.257,-0.705],[89],[-91,0.34,0.25],[-92],[-94],[-95],[-96],[-97],[-98,1.0,0.15],[-99],[-100]]
+let feet=[]
+function floorSupports(){
+ const parts=[]
+ feet=[]
+ if(R.length!==104)return parts
+ supportPlan.forEach(([key,dx=0,dz=0],number)=>{
+  const j=key>0?J[key-1]:null
+  const idx=j?j.ids[0]:-key-1
+  const top=j?j.x:R[idx].b
+  const [x,y,z]=top,foot=[x+dx,deckHeight,z+dz]
+  feet.push(foot)
+  // Use the same depth test as the sockets. These pieces never emit light.
+  function plate(center,width,height,finish){
+   const [x,y,z]=center,r=width/2,h=height/2
+   const ring=k=>[[x-r,k,z-r],[x+r,k,z-r],[x+r,k,z+r],[x-r,k,z+r]]
+   const a=ring(y-h),b=ring(y+h)
+   for(let k=0;k<4;k++){
+    const l=(k+1)%4
+    face([a[k],a[l],b[l],b[k]],[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]][k],finish)
+   }
+   face(b,[0,1,0],finish);face(a,[0,-1,0],finish)
+  }
+  function face(q,n,finish){
+   parts.push({q,n,idx,join:-1,post:number,finish})
+  }
+  plate(add(foot,[0,.008,0]),.14,.016,.46)
+  plate(add(foot,[0,.028,0]),.071,.024,.62)
+  for(const ox of [-.051,.051])for(const oz of [-.051,.051]){
+   plate(add(foot,[ox,.020,oz]),.016,.008,.75)
+  }
+  const base=add(foot,[0,.032,0]),axis=unit(sub(top,base))
+  const run=Math.hypot(...sub(top,base))
+  const u=unit(cross(axis,[0,0,1])),v=cross(axis,u)
+  const normals=[v,mul(u,-1),mul(v,-1),u]
+  const corners=[add(u,v),sub(v,u),mul(add(u,v),-1),sub(u,v)]
+  const ring=(d,h)=>corners.map(c=>add(add(base,mul(axis,d)),mul(c,h)))
+  function span(d0,d1,h,finish){
+   const a=ring(d0,h),b=ring(d1,h)
+   for(let k=0;k<4;k++){
+    const l=(k+1)%4
+    face([a[k],a[l],b[l],b[k]],normals[k],finish)
+   }
+  }
+  const steps=Math.ceil(run/.18)
+  for(let k=0;k<steps;k++)span(Math.max(0,k-.035)*run/steps,(k+1)*run/steps,.020,.63)
+  if(run>.095){
+   span(run-.082,run-.028,.031,.46)
+   face(ring(run-.082,.031),mul(axis,-1),.54)
+  }
+  if(!j)plate(top,.080,.080,.62)
+ })
+ return parts
+}
+function buildAssembly(){
+ // Each joint lists the incoming tube first, followed by all outgoing tubes.
+ const ends=R.map(()=>[0,0])
+ for(const j of J)j.ids.forEach((id,k)=>ends[id][k===0?1:0]=reach(j))
+ emitters=R.map((r,i)=>{
+  const v=unit(sub(r.b,r.a)),[start,end]=ends[i]
+  const a=start?add(r.a,mul(v,start)):r.a
+  const b=end?sub(r.b,mul(v,end)):r.b
+  return {a,b,c:r.c}
+ })
+ const tubes=emitters.flatMap(({a,b},i)=>mesh(a,b,D.width/2,i))
+ return tubes.concat(J.flatMap(elbow),floorSupports())
+}
+
+// Dimensions in metres. The circular footprint includes all four assemblies.
+const deckRadius=2.95,deckHeight=.38
+const faces=buildAssembly()
+const perimeter=Array.from({length:192},(_,i)=>{
+ const t=i*Math.PI/96
+ return [deckRadius*Math.cos(t),deckRadius*Math.sin(t)]
+})
+function deckRing(project,h){
+ const scale=(D.deckRadius||deckRadius)/deckRadius
+ return perimeter.map(([x,z])=>project([x*scale,h,z*scale]))
+}
+function deckHull(a,b){
+ const pts=a.concat(b).sort((p,q)=>p[0]-q[0]||p[1]-q[1])
+ function half(seq){
+  const out=[]
+  for(const p of seq){
+   while(out.length>1){
+    const u=out[out.length-2],v=out[out.length-1]
+    if((v[0]-u[0])*(p[1]-u[1])>(v[1]-u[1])*(p[0]-u[0]))break
+    out.pop()
+   }
+   out.push(p)
+  }
+  out.pop()
+  return out
+ }
+ return half(pts).concat(half(pts.reverse()))
+}
+function softSpot(ctx,x,y,rx,ry,color){
+ ctx.save();ctx.translate(x,y);ctx.scale(rx,ry)
+ const g=ctx.createRadialGradient(0,0,.08,0,0,1)
+ g.addColorStop(0,color);g.addColorStop(1,'transparent')
+ ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore()
+}
+function whiteDeck(ctx,project,path,S,eye,levels=null){
+ const low=deckRing(project,0),top=deckRing(project,deckHeight)
+ const hull=deckHull(low,top)
+ const x=hull.map(p=>p[0]),y=top.map(p=>p[1])
+ const side=ctx.createLinearGradient(Math.min(...x),0,Math.max(...x),0)
+ for(const [at,c] of [[0,'#a1acbe'],[.08,'#d4dbe6'],[.32,'#f6f8fc'],[.55,'#e4e9f0'],[.86,'#b7c2d2'],[1,'#94a0b5']])side.addColorStop(at,c)
+ path(hull,side)
+ if(eye<0){path(low,'#a4b0c2');return}
+ if(eye<=deckHeight)return
+ const cap=ctx.createLinearGradient(0,Math.min(...y),0,Math.max(...y)+.01)
+ cap.addColorStop(0,'#e2e8f1');cap.addColorStop(.67,'#f7f9fc');cap.addColorStop(1,'#fff')
+ path(top,cap)
+ ctx.save();ctx.clip()
+ const flat=Math.min(1,(eye-deckHeight)/12)
+ for(const foot of feet){
+  const [x,y]=project(foot)
+  softSpot(ctx,x,y,S*.17,S*(.022+.15*flat),'#17233870')
+ }
+ for(const r of R)if(r.a[1]<deckHeight+.09){
+  const [x,y]=project([r.a[0],deckHeight,r.a[2]])
+  softSpot(ctx,x,y,S*.19,S*(.03+.16*flat),'#32425955')
+ }
+ if(levels)emitters.forEach((r,i)=>{
+  const y=(r.a[1]+r.b[1])/2
+  if(y>1.9||!levels[i])return
+  const [u,v]=project([(r.a[0]+r.b[0])/2,deckHeight,(r.a[2]+r.b[2])/2])
+  ctx.globalAlpha=.25*levels[i]*Math.min(1,.45/y)
+  softSpot(ctx,u,v,S*(.43+y*.33),S*(.13+y*.1),glow[r.c])
+ })
+ ctx.restore()
+ path(top.concat([top[0]]),'#ffffffdc',Math.max(.7,S*.011))
+}
+
+const O=[0,1.65,0]
+let yaw=211*Math.PI/180,elev=.34,zoom=1,blend=0
+let W,H,S,center,U,N,V,camera,projected,lines
+function project(p){
+ const a=sub(p,O),depth=dot(a,N),s=S*12/(12-depth)
+ return [W/2+dot(a,U)*s,H*center-dot(a,V)*s,depth]
+}
+function path(ps,color,width=0){
+ ctx.beginPath()
+ for(let i=0;i<ps.length;i++)ctx.lineTo(ps[i][0],ps[i][1])
+ if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+ else{ctx.closePath();ctx.fillStyle=ctx.strokeStyle=color;ctx.fill();ctx.lineWidth=.46;ctx.stroke()}
+}
+function prepare(f){
+ const i=f.idx,vis=dot(f.n,sub(camera,f.q[0]))
+ if(vis<=0)return null
+ const q=f.q.map(project),depth=(q[0][2]+q[1][2]+q[2][2]+q[3][2])*.25
+ const sleeve=f.join!==undefined
+ const light=sleeve?null:panelLight(f,vis,U)
+ const ambient=sleeve?135+clip(.52*vis/12+.31*f.n[1]+.12*f.n[0]+.12,0,1)*69+depth*8:panelWhite(light,depth,false)
+ const off=[ambient-3,ambient,ambient+6].map(v=>v*(f.finish??(f.metal?.55:sleeve?.9:1)))
+ const on=sleeve?off:cols[R[i].c].map(v=>panelColor(v,light))
+ return {q,depth,off,on,i,sleeve}
+}
+function updateProjection(){
+ W=Math.max(1,canvas.clientWidth);H=Math.max(1,canvas.clientHeight)
+ const d=Math.min(window.devicePixelRatio||1,2)
+ if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){
+  canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
+ }
+ ctx.setTransform(d,0,0,d,0,0)
+ U=[Math.cos(yaw),0,-Math.sin(yaw)]
+ N=[Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev)]
+ V=cross(N,U);camera=add(O,mul(N,12))
+ const s0=Math.min(W/8.85,H/7.55),s1=Math.min(W/8.85,H/6.90)
+ S=zoom*(s0+(s1-s0)*blend)
+ center=.5+(-.42*s0*(1-blend)+.35*s1*blend)/H
+ const order=(a,b)=>a.depth-b.depth
+ projected=faces.map(prepare).filter(Boolean).sort(order)
+ lines=emitters.map(r=>[project(r.a),project(r.b)])
+}
+function background(){
+ ctx.clearRect(0,0,W,H)
+ if(N[1]>.06){
+  ctx.globalAlpha=Math.min(1,(N[1]-.06)*5)
+  const fade=ctx.createRadialGradient(W*.5,H*.62,0,W*.5,H*.62,S*4.5)
+  fade.addColorStop(0,'#94afd63b');fade.addColorStop(.63,'#94afd61b');fade.addColorStop(1,'#94afd600')
+  for(let i=-12;i<=12;i++)for(let j=0;j<2;j++)
+   path([-6,6].map(k=>project(j?[k,-.02,i/2]:[i/2,-.02,k])),fade,.72)
+  ctx.globalAlpha=1
+ }
+ whiteDeck(ctx,project,path,S,camera[1])
+}
+function overview(){
+ const levels=R.map((_,i)=>power(i))
+ ctx.lineCap='butt';ctx.globalCompositeOperation='lighter'
+ for(let i=0;i<R.length;i++){
+  if(!levels[i])continue
+  ctx.globalAlpha=levels[i]
+  for(const [width,opacity] of [[.22,'0a'],[.13,'1c'],[.079,'53']])
+   path(lines[i],glow[R[i].c]+opacity,Math.max(1,S*width))
+ }
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'
+ for(const f of projected){
+  const v=f.sleeve?0:levels[f.i],off=f.off,on=f.on
+  const r=Math.round(off[0]+(on[0]-off[0])*v),g=Math.round(off[1]+(on[1]-off[1])*v),b=Math.round(off[2]+(on[2]-off[2])*v)
+  path(f.q,'rgb('+r+','+g+','+b+')')
+ }
+}
+function draw(){background();overview()}
+const fingers=new Map()
+const distance=()=>Math.hypot(...sub(...fingers.values()))
+const scale=z=>zoom=clip(z,.5,3)
+canvas.onpointerdown=e=>{
+ if(canvas.hasAttribute("data-locked"))return
+ canvas.setPointerCapture(e.pointerId)
+ fingers.set(e.pointerId,[e.clientX,e.clientY])
+}
+canvas.onpointermove=e=>{
+ if(canvas.hasAttribute("data-locked"))return
+ const start=fingers.get(e.pointerId)
+ if(!start)return
+ const p=[e.clientX,e.clientY],old=fingers.size===2?distance():0
+ fingers.set(e.pointerId,p)
+ if(old>0)scale(zoom*distance()/old)
+ else if(fingers.size===1){
+  yaw-=(p[0]-start[0])*.009
+  elev=clip(elev+(p[1]-start[1])*.009,-.095,1.53)
+ }
+ updateProjection()
+}
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId)
+canvas.onwheel=e=>{if(canvas.hasAttribute("data-locked"))return;e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.001));updateProjection()}
+
+let prev=0
+function tick(t){
+ if(t-prev>=16){
+  const dt=Math.min(.25,(t-prev)*.001)
+  prev=t
+  advanceLights(dt);draw()
+ }
+ requestAnimationFrame(tick)
+}
+function resize(){updateProjection();draw()}
+new ResizeObserver(resize).observe(canvas)
+window.addEventListener('resize',resize)
+resize()
+requestAnimationFrame(tick)
+})()
+</script>
+</body>
+</html>
