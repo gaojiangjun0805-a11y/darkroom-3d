@@ -410,6 +410,7 @@ function finishSurface(ctx,W,H,S,m){
  ctx.drawImage(surface,0,0,W,H)
 }
 
+const q4Heights=[0.75,1.25,1.70]
 const buttons=Array.from(document.querySelectorAll('nav button:not(#observe)'))
 const observe=document.getElementById('observe')
 let active=-1,flight=null
@@ -435,14 +436,17 @@ function choose(i){
  observe.setAttribute('aria-pressed',String(i<0))
  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
  if(i<0){draw();return}
- const targetYaw=(i-1)*Math.PI/2,targetElev=Math.asin([-.9,0,.35][i]/12)
+ const targetYaw=(i-1)*Math.PI/2,targetElev=Math.asin((q4Heights[i]-O[1])/12)
  const dy=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw)),de=targetElev-elev
  // Show the selected lamps before moving, even when changing mid-flight.
  draw()
  flight={start:performance.now()+260,yaw,elev,blend,dy,de,targetYaw,targetElev,
          duration:Math.min(1850,915+Math.hypot(dy,de)*328)}
 }
-buttons.forEach((button,i)=>button.onclick=()=>choose(i))
+buttons.forEach((button,i)=>{
+ button.title='预设机位离地 '+q4Heights[i].toFixed(2)+' m'
+ button.onclick=()=>choose(i)
+})
 observe.onclick=()=>choose(-1)
 function animate(t,dt){
  if(active<0){advanceLights(dt);draw();return}
