@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090e15">
 <meta name="robots" content="noindex,nofollow">
-<title>幻光迷阵 · 视角演示 · 0.75 / 1.60 / 2.00 m</title>
+<title>幻光迷阵 · 自由查看 · 0.75 / 1.60 / 2.00 m</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#090e15}
@@ -29,11 +29,14 @@ canvas:active{cursor:grabbing}
 }
 @media(max-width:350px){button{font-size:12px;gap:4px}#observe::before{display:none}}
 
+canvas{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#dragHint{flex:none;color:#aebfd0;font-size:13px;line-height:20px;margin:0 0 10px;letter-spacing:.04em;user-select:none;pointer-events:none}
+@media(max-height:500px){#dragHint{position:fixed;left:12px;top:8px;font-size:11px;text-shadow:0 1px 4px #000}}
 </style>
 </head>
 <body>
 <canvas aria-label="六色三维灯阵"></canvas>
-<nav aria-label="选择视角"><button aria-pressed="false" style="--light:#ffda58;--tint:#ffda5816">视角 A</button><button aria-pressed="false" style="--light:#62adff;--tint:#62adff16">视角 B</button><button aria-pressed="false" style="--light:#ff6677;--tint:#ff667716">视角 C</button><button id="observe" aria-pressed="true" style="--light:#79e2ce;--tint:#79e2ce16">继续观察</button></nav>
+<div id="dragHint"></div><nav aria-label="选择视角"><button aria-pressed="false" style="--light:#ffda58;--tint:#ffda5816">视角 A</button><button aria-pressed="false" style="--light:#62adff;--tint:#62adff16">视角 B</button><button aria-pressed="false" style="--light:#ff6677;--tint:#ff667716">视角 C</button><button id="observe" aria-pressed="true" style="--light:#79e2ce;--tint:#79e2ce16">继续观察</button></nav>
 <script>
 (()=>{
 'use strict'
@@ -431,6 +434,12 @@ function draw(){
 }
 const fingers=new Map()
 const distance=()=>Math.hypot(...sub(...fingers.values()))
+const hint=document.getElementById('dragHint')
+function showHint(free=false){
+ hint.textContent=active<0?'拖动旋转　·　双指或滚轮缩放':
+   (free?'自由查看':'拖动旋转')+'　·　再点视角 '+'ABC'[active]+' 复位'
+}
+showHint()
 let moved=false
 function choose(i){
  const reset=i===active
@@ -438,6 +447,7 @@ function choose(i){
  active=i
  flight=null
  fingers.clear()
+ showHint()
  moved=false
  observe.setAttribute('aria-pressed',String(i<0))
  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
@@ -469,6 +479,7 @@ function animate(t,dt){
 let queued=false
 function manualView(){
  flight=null
+ if(!moved)showHint(true)
  moved=true
  if(queued)return
  queued=true
@@ -478,29 +489,59 @@ function manualView(){
   draw()
  })
 }
-canvas.onpointerdown=e=>{
- canvas.setPointerCapture(e.pointerId)
- fingers.set(e.pointerId,[e.clientX,e.clientY])
-}
-canvas.onpointermove=e=>{
- const start=fingers.get(e.pointerId)
- if(!start)return
- const p=[e.clientX,e.clientY],old=fingers.size===2?distance():0
- if(p[0]===start[0]&&p[1]===start[1])return
- fingers.set(e.pointerId,p)
- if(old>0)zoom=clip(zoom*distance()/old,.5,3)
- else if(fingers.size===1){
-  yaw-=(p[0]-start[0])*.009
-  elev=clip(elev+(p[1]-start[1])*.009,-.095,1.53)
- }else return
+function orbitBy(dx,dy){
+ if(!dx&&!dy)return
+ yaw-=dx*.009
+ elev=clip(elev+dy*.009,-.095,1.53)
  manualView()
 }
-canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId)
-canvas.onwheel=e=>{
+function magnify(factor){
+ zoom=clip(zoom*factor,.5,3)
+ manualView()
+}
+function begin(id,x,y){fingers.set(id,[x,y])}
+function move(id,x,y){
+ const last=fingers.get(id)
+ if(!last)return
+ const prevDistance=fingers.size===2?distance():0
+ begin(id,x,y)
+ if(prevDistance>0)magnify(distance()/prevDistance)
+ else if(fingers.size===1)orbitBy(x-last[0],y-last[1])
+}
+// Some in-app browsers do not reliably forward captured touch pointers.
+// Prefer native touches if delivered, otherwise keep the pointer stream.
+function touches(e){
+ if(e.cancelable)e.preventDefault()
+ if(e.type==='touchstart'){
+  for(const id of fingers.keys())if(typeof id==='number')fingers.delete(id)
+ }
+ for(const t of Array.from(e.changedTouches)){
+  const id='touch'+t.identifier
+  if(e.type==='touchstart')begin(id,t.clientX,t.clientY)
+  else if(e.type==='touchmove')move(id,t.clientX,t.clientY)
+  else fingers.delete(id)
+ }
+}
+for(const type of ['touchstart','touchmove','touchend','touchcancel'])
+ canvas.addEventListener(type,touches,{passive:false})
+if(window.PointerEvent){
+ canvas.addEventListener('pointerdown',e=>{
+  begin(e.pointerId,e.clientX,e.clientY)
+  try{canvas.setPointerCapture(e.pointerId)}catch{}
+ })
+ window.addEventListener('pointermove',e=>move(e.pointerId,e.clientX,e.clientY))
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])
+  window.addEventListener(type,e=>fingers.delete(e.pointerId))
+}else{
+ canvas.onmousedown=e=>begin('mouse',e.clientX,e.clientY)
+ window.addEventListener('mousemove',e=>move('mouse',e.clientX,e.clientY))
+ window.addEventListener('mouseup',()=>fingers.clear())
+}
+window.addEventListener('blur',()=>fingers.clear())
+canvas.addEventListener('wheel',e=>{
  e.preventDefault()
- zoom=clip(zoom*Math.exp(-e.deltaY*.001),.5,3)
- manualView()
-}
+ magnify(Math.exp(-e.deltaY*.001))
+},{passive:false})
 let prev=0
 function tick(t){
  if(t-prev>=16){
