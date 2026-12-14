@@ -410,7 +410,9 @@ function finishSurface(ctx,W,H,S,m){
  ctx.drawImage(surface,0,0,W,H)
 }
 
-const q4Heights=[0.75,1.25,1.70]
+const q4Heights=[0.75,1.25,1.60]
+// Lower C's target along with the eye to keep its slight downward pitch.
+const q4Aim=i=>i===2?1.55:1.65
 const buttons=Array.from(document.querySelectorAll('nav button:not(#observe)'))
 const observe=document.getElementById('observe')
 let active=-1,flight=null
@@ -436,11 +438,11 @@ function choose(i){
  observe.setAttribute('aria-pressed',String(i<0))
  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
  if(i<0){draw();return}
- const targetYaw=(i-1)*Math.PI/2,targetElev=Math.asin((q4Heights[i]-O[1])/12)
+ const targetAim=q4Aim(i),targetYaw=(i-1)*Math.PI/2,targetElev=Math.asin((q4Heights[i]-targetAim)/12)
  const dy=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw)),de=targetElev-elev
  // Show the selected lamps before moving, even when changing mid-flight.
  draw()
- flight={start:performance.now()+260,yaw,elev,blend,dy,de,targetYaw,targetElev,
+ flight={start:performance.now()+260,yaw,elev,blend,dy,de,aim:O[1],targetAim,targetYaw,targetElev,
          duration:Math.min(1850,915+Math.hypot(dy,de)*328)}
 }
 buttons.forEach((button,i)=>{
@@ -454,8 +456,9 @@ function animate(t,dt){
  if(!f||t<f.start)return
  const p=clip((t-f.start)/f.duration,0,1),smooth=p*p*(3-2*p)
  yaw=f.yaw+smooth*f.dy;elev=f.elev+smooth*f.de
+ O[1]=f.aim+(f.targetAim-f.aim)*smooth
  blend=f.blend+(1-f.blend)*smooth
- if(p===1){yaw=f.targetYaw;elev=f.targetElev;flight=null}
+ if(p===1){yaw=f.targetYaw;elev=f.targetElev;O[1]=f.targetAim;flight=null}
  updateProjection();draw()
 }
 const fingers=new Map()
