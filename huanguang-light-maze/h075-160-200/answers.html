@@ -17,8 +17,8 @@ button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(
 button:hover{background:#223042}
 button:focus-visible{outline:2px solid var(--light);outline-offset:2px}
 button[aria-pressed=true]{border-color:var(--light);background:var(--tint);color:var(--light)}
-canvas:not([data-locked]){cursor:grab}
-canvas:not([data-locked]):active{cursor:grabbing}
+canvas{cursor:grab}
+canvas:active{cursor:grabbing}
 #observe::before{width:0;height:0;background:none;border-radius:2px;box-shadow:none;border:6px solid transparent;border-right:0;border-left:10px solid var(--light)}
 @media(max-height:500px){nav{margin-bottom:8px;padding:4px}button{padding:8px clamp(6px,2vw,26px);font-size:13px}}
 @media(max-width:460px){
@@ -171,62 +171,6 @@ function elbow(j,index){
 }
 // Only the exposed part of each tube emits. Socket bodies and collars are passive.
 let emitters
-// Positive numbers identify fittings, negative numbers identify free tube ends.
-// Optional X/Z offsets move a foot clear of other lights.
-const supportPlan=[[3,-0.10,0],[14,0.823,0.475],[33],[44],[51],[52],[55],[60],[71],[74],[78,0.1,0],[80],[81],[82],[83,0.193,-0.23],[84,0.078,0.29],[85],[86,0.318,-0.318],[88,0.257,-0.705],[89],[-91,0.34,0.25],[-92],[-94],[-95],[-96],[-97],[-98,1.0,0.15],[-99],[-100]]
-let feet=[]
-function floorSupports(){
- const parts=[]
- feet=[]
- if(R.length!==104)return parts
- supportPlan.forEach(([key,dx=0,dz=0],number)=>{
-  const j=key>0?J[key-1]:null
-  const idx=j?j.ids[0]:-key-1
-  const top=j?j.x:R[idx].b
-  const [x,y,z]=top,foot=[x+dx,deckHeight,z+dz]
-  feet.push(foot)
-  // Use the same depth test as the sockets. These pieces never emit light.
-  function plate(center,width,height,finish){
-   const [x,y,z]=center,r=width/2,h=height/2
-   const ring=k=>[[x-r,k,z-r],[x+r,k,z-r],[x+r,k,z+r],[x-r,k,z+r]]
-   const a=ring(y-h),b=ring(y+h)
-   for(let k=0;k<4;k++){
-    const l=(k+1)%4
-    face([a[k],a[l],b[l],b[k]],[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]][k],finish)
-   }
-   face(b,[0,1,0],finish);face(a,[0,-1,0],finish)
-  }
-  function face(q,n,finish){
-   parts.push({q,n,idx,join:-1,post:number,finish})
-  }
-  plate(add(foot,[0,.008,0]),.14,.016,.46)
-  plate(add(foot,[0,.028,0]),.071,.024,.62)
-  for(const ox of [-.051,.051])for(const oz of [-.051,.051]){
-   plate(add(foot,[ox,.020,oz]),.016,.008,.75)
-  }
-  const base=add(foot,[0,.032,0]),axis=unit(sub(top,base))
-  const run=Math.hypot(...sub(top,base))
-  const u=unit(cross(axis,[0,0,1])),v=cross(axis,u)
-  const normals=[v,mul(u,-1),mul(v,-1),u]
-  const corners=[add(u,v),sub(v,u),mul(add(u,v),-1),sub(u,v)]
-  const ring=(d,h)=>corners.map(c=>add(add(base,mul(axis,d)),mul(c,h)))
-  function span(d0,d1,h,finish){
-   const a=ring(d0,h),b=ring(d1,h)
-   for(let k=0;k<4;k++){
-    const l=(k+1)%4
-    face([a[k],a[l],b[l],b[k]],normals[k],finish)
-   }
-  }
-  const steps=Math.ceil(run/.18)
-  for(let k=0;k<steps;k++)span(Math.max(0,k-.035)*run/steps,(k+1)*run/steps,.020,.63)
-  if(run>.095){
-   span(run-.082,run-.028,.031,.46)
-   face(ring(run-.082,.031),mul(axis,-1),.54)
-  }
-  if(!j)plate(top,.080,.080,.62)
- })
- return parts
-}
 function buildAssembly(){
  // Each joint lists the incoming tube first, followed by all outgoing tubes.
  const ends=R.map(()=>[0,0])
@@ -238,12 +182,12 @@ function buildAssembly(){
   return {a,b,c:r.c}
  })
  const tubes=emitters.flatMap(({a,b},i)=>mesh(a,b,D.width/2,i))
- return tubes.concat(J.flatMap(elbow),floorSupports())
+ return tubes.concat(J.flatMap(elbow))
 }
 
+const faces=buildAssembly()
 // Dimensions in metres. The circular footprint includes all four assemblies.
 const deckRadius=2.95,deckHeight=.38
-const faces=buildAssembly()
 const perimeter=Array.from({length:192},(_,i)=>{
  const t=i*Math.PI/96
  return [deckRadius*Math.cos(t),deckRadius*Math.sin(t)]
@@ -289,10 +233,6 @@ function whiteDeck(ctx,project,path,S,eye,levels=null){
  path(top,cap)
  ctx.save();ctx.clip()
  const flat=Math.min(1,(eye-deckHeight)/12)
- for(const foot of feet){
-  const [x,y]=project(foot)
-  softSpot(ctx,x,y,S*.17,S*(.022+.15*flat),'#17233870')
- }
  for(const r of R)if(r.a[1]<deckHeight+.09){
   const [x,y]=project([r.a[0],deckHeight,r.a[2]])
   softSpot(ctx,x,y,S*.19,S*(.03+.16*flat),'#32425955')
@@ -328,7 +268,7 @@ function prepare(f){
  const sleeve=f.join!==undefined
  const light=sleeve?null:panelLight(f,vis,U)
  const ambient=sleeve?135+clip(.52*vis/12+.31*f.n[1]+.12*f.n[0]+.12,0,1)*69+depth*8:panelWhite(light,depth,false)
- const off=[ambient-3,ambient,ambient+6].map(v=>v*(f.finish??(f.metal?.55:sleeve?.9:1)))
+ const off=[ambient-3,ambient,ambient+6].map(v=>v*(f.metal?.55:sleeve?.9:1))
  const on=sleeve?off:cols[R[i].c].map(v=>panelColor(v,light))
  return {q,depth,off,on,i,sleeve}
 }
@@ -489,24 +429,27 @@ function draw(){
  }
  finishSurface(ctx,W,H,S,active)
 }
+const fingers=new Map()
+const distance=()=>Math.hypot(...sub(...fingers.values()))
+let moved=false
 function choose(i){
- if(i===active)return
+ const reset=i===active
+ if(reset&&!moved)return
  active=i
  flight=null
  fingers.clear()
- canvas.toggleAttribute('data-locked',i>=0)
+ moved=false
  observe.setAttribute('aria-pressed',String(i<0))
  buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)))
  if(i<0){draw();return}
  const targetAim=q4Aim(i),targetYaw=(i-1)*Math.PI/2,targetElev=Math.asin((q4Heights[i]-targetAim)/12)
  const dy=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw)),de=targetElev-elev
- // Show the selected lamps before moving, even when changing mid-flight.
  draw()
- flight={start:performance.now()+260,yaw,elev,blend,dy,de,aim:O[1],targetAim,targetYaw,targetElev,
-         duration:Math.min(1850,915+Math.hypot(dy,de)*328)}
+ flight={start:performance.now()+(reset?0:260),yaw,elev,zoom,blend,dy,de,aim:O[1],targetAim,targetYaw,targetElev,
+         duration:Math.min(1850,(reset?650:915)+Math.hypot(dy,de)*328)}
 }
 buttons.forEach((button,i)=>{
- button.title='预设机位离地 '+q4Heights[i].toFixed(2)+' m'
+ button.title='预设机位离地 '+q4Heights[i].toFixed(2)+' m · 拖动后再点可复位'
  button.onclick=()=>choose(i)
 })
 observe.onclick=()=>choose(-1)
@@ -517,34 +460,47 @@ function animate(t,dt){
  const p=clip((t-f.start)/f.duration,0,1),smooth=p*p*(3-2*p)
  yaw=f.yaw+smooth*f.dy;elev=f.elev+smooth*f.de
  O[1]=f.aim+(f.targetAim-f.aim)*smooth
+ zoom=f.zoom+(1-f.zoom)*smooth
  blend=f.blend+(1-f.blend)*smooth
- if(p===1){yaw=f.targetYaw;elev=f.targetElev;O[1]=f.targetAim;flight=null}
+ if(p===1){yaw=f.targetYaw;elev=f.targetElev;O[1]=f.targetAim;zoom=1;flight=null}
  updateProjection();draw()
 }
-const fingers=new Map()
-const distance=()=>Math.hypot(...sub(...fingers.values()))
-const scale=z=>zoom=clip(z,.5,3)
+// Take over the current camera without changing the selected lamp group.
+let queued=false
+function manualView(){
+ flight=null
+ moved=true
+ if(queued)return
+ queued=true
+ requestAnimationFrame(()=>{
+  queued=false
+  updateProjection()
+  draw()
+ })
+}
 canvas.onpointerdown=e=>{
- if(canvas.hasAttribute("data-locked"))return
  canvas.setPointerCapture(e.pointerId)
  fingers.set(e.pointerId,[e.clientX,e.clientY])
 }
 canvas.onpointermove=e=>{
- if(canvas.hasAttribute("data-locked"))return
  const start=fingers.get(e.pointerId)
  if(!start)return
  const p=[e.clientX,e.clientY],old=fingers.size===2?distance():0
+ if(p[0]===start[0]&&p[1]===start[1])return
  fingers.set(e.pointerId,p)
- if(old>0)scale(zoom*distance()/old)
+ if(old>0)zoom=clip(zoom*distance()/old,.5,3)
  else if(fingers.size===1){
   yaw-=(p[0]-start[0])*.009
   elev=clip(elev+(p[1]-start[1])*.009,-.095,1.53)
- }
- updateProjection()
+ }else return
+ manualView()
 }
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId)
-canvas.onwheel=e=>{if(canvas.hasAttribute("data-locked"))return;e.preventDefault();scale(zoom*Math.exp(-e.deltaY*.001));updateProjection()}
-
+canvas.onwheel=e=>{
+ e.preventDefault()
+ zoom=clip(zoom*Math.exp(-e.deltaY*.001),.5,3)
+ manualView()
+}
 let prev=0
 function tick(t){
  if(t-prev>=16){
