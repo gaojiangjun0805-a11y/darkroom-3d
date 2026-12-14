@@ -321,10 +321,14 @@ const puzzles=[{"rods":[{"a":[2.040951458712364,1.876677632415533,1.372868533715
 const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),sub=(a,b)=>add(a,mul(b,-1)),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>mul(a,1/Math.hypot(...a)),cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
 let lastLight=[],yaw,elev,zoom=1,mode=-1,spin=false,marks=0,sel=-1,joint=-1,targets=[],points=[],moved=false
 // Eye height in metres from the stage floor (the deck surface is at 0.38 m).
-const q4Heights=[0.75,1.25,1.70]
+const q4Heights=[0.75,1.25,1.60]
+// Lower C's target along with the eye to keep its slight downward pitch.
+const q4Aim=i=>i===2?1.55:1.65
 const eyeHeight=i=>(puzzle===3?q4Heights:[0.75,1.65,2.00])[i]
 const heightLabel=i=>eyeHeight(i).toFixed(2)+' m'
-function pose(c){return c<0?(puzzle===3?[211*Math.PI/180,stage?.16:.34]:stage?[.38,.093]:[.57,.41]):[(c-1)*Math.PI/2,Math.asin((eyeHeight(c)-1.65)/12)]}
+let aim=1.65
+const aimFor=i=>puzzle===3?q4Aim(i):1.65
+function pose(c){return c<0?(puzzle===3?[211*Math.PI/180,stage?.16:.34]:stage?[.38,.093]:[.57,.41]):[(c-1)*Math.PI/2,Math.asin((eyeHeight(c)-aimFor(c))/12)]}
 let play=false,contextView=true,occlusion=false,overlay=false,flashing=false,atPose=true,flight=null,frameType="overview",revealPlay=false
 $('play').onclick=()=>{
  play=!play
@@ -477,8 +481,8 @@ function displayStage(active){
  if(active)window.scrollTo(0,0)
 }
 function enterStage(id,view=-1,light='blink',direct=false){
- if(!stage&&flight){yaw=pose(mode)[0];elev=pose(mode)[1];zoom=flight.toZoom;atPose=true}
- if(!stage)prior=direct?null:{puzzle,mode,yaw,elev,zoom,atPose,frameType,flashing,spin,contextView,occlusion,overlay,revealPlay,marks,sel,joint}
+ if(!stage&&flight){yaw=pose(mode)[0];elev=pose(mode)[1];aim=aimFor(mode);zoom=flight.toZoom;atPose=true}
+ if(!stage)prior=direct?null:{puzzle,mode,yaw,elev,aim,zoom,atPose,frameType,flashing,spin,contextView,occlusion,overlay,revealPlay,marks,sel,joint}
  displayStage(true)
  loadPuzzle(id)
  flight=null;revealPlay=false;flashing=light==='blink';blackout=light==='off'
@@ -489,7 +493,7 @@ function leaveStage(){
  displayStage(false)
  flight=null
  if(prior&&prior.puzzle===puzzle){
-  ;({mode,yaw,elev,zoom,atPose,frameType,flashing,spin,contextView,occlusion,overlay,revealPlay,marks,sel,joint}=prior)
+  ;({mode,yaw,elev,aim,zoom,atPose,frameType,flashing,spin,contextView,occlusion,overlay,revealPlay,marks,sel,joint}=prior)
   sync()
  }else{flashing=play;revealPlay=false;setView(-1,false)}
  prior=null;thumbs()
@@ -821,17 +825,17 @@ function shotType(){
 }
 function moveToPose(animate,toZoom,arc=false){
  const [s,c]=framingNow(canvas.clientWidth,canvas.clientHeight)
- const [y,e]=pose(mode),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+ const [y,e]=pose(mode),targetAim=aimFor(mode),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
  const dy=wrap(y-yaw),de=wrap(e-elev)
  const next=shotType(),change=next!==frameType||Math.abs(toZoom-zoom)>.001||flight
  frameType=next
  marks=0;sel=joint=-1;spin=false
  const delta=Math.hypot(dy,de)
- if(animate&&Number.isFinite(yaw)&&(delta>.0001||change||arc)){
-  flight={start:performance.now(),duration:arc?1280:Math.min(1600,870+delta*330),yaw,elev,dy,de,toZoom,scale:s,center:c,blend:0,arc:arc&&delta<.26}
+ if(animate&&Number.isFinite(yaw)&&(delta>.0001||aim!==targetAim||change||arc)){
+  flight={start:performance.now(),duration:arc?1280:Math.min(1600,870+delta*330),yaw,elev,dy,de,aim,targetAim,toZoom,scale:s,center:c,blend:0,arc:arc&&delta<.26}
   atPose=false
  }else{
-  yaw=y;elev=e;zoom=toZoom;flight=null;atPose=true
+  yaw=y;elev=e;aim=targetAim;zoom=toZoom;flight=null;atPose=true
  }
  sync()
 }
@@ -839,11 +843,12 @@ function updateFlight(t){
  const f=flight
  const x=Math.min(1,Math.max(0,(t-f.start)/f.duration)),k=x*x*(3-2*x)
  f.blend=k
+ aim=f.aim+(f.targetAim-f.aim)*k
  const bend=f.arc?Math.sin(Math.PI*k):0
  yaw=f.yaw+f.dy*k+.35*bend
  elev=f.elev+f.de*k+(puzzle===3&&mode>=0?0:.18*bend)
  if(x>=1){
-  ;[yaw,elev]=pose(mode);zoom=f.toZoom;flight=null;atPose=true;sync()
+  ;[yaw,elev]=pose(mode);aim=f.targetAim;zoom=f.toZoom;flight=null;atPose=true;sync()
  }else draw()
 }
 function setView(c,animate=true,toZoom=1,arc=false){
@@ -1044,7 +1049,7 @@ function render(can,m,y,e,z,mini=false){
  const visible=i=>m===-1||mixed||inScene||(m===-2?R[i].c<3:R[i].c===m)
  const powered=i=>!inScene||R[i].c===m
  const live=stage&&!mini,withBase=live||m<0||inScene||(mixed&&!play)
- const [S,center]=mini?[Math.min(W,H)/(3.94),.5]:framingNow(W,H),O=[0,1.65,0]
+ const [S,center]=mini?[Math.min(W,H)/(3.94),.5]:framingNow(W,H),O=[0,mini?aimFor(m):aim,0]
  function project(p){let a=sub(p,O),depth=dot(a,N),s=S*12/(12-depth);return [W/2+dot(a,U)*s,H*center-dot(a,V)*s,depth]}
  function path(ps,color,width=0){ctx.beginPath();ps.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}else{ctx.closePath();ctx.fillStyle=ctx.strokeStyle=color;ctx.fill();ctx.lineWidth=.46;ctx.stroke()}}
  if(!mini){
